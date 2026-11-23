@@ -5,123 +5,198 @@
 // power, heart rate, and SmO2, come out, with the share of time in each zone.
 // A metric that was never recorded is left out.
 
-import { equals, isArray, isNumber, isFinite } from '../functions.js';
+import { equals, exists, isArray, isFinite } from '../functions.js';
 import { models } from '../models/models.js';
 
 function ActivityStats() {
+    const trainingZones = models.trainingZones;
 
-    // Chart scale
-    function powerSample(value) {
-        return isFinite(value) && value > 0 && value < 3000;
-    }
-    function heartSample(value) {
-        return isFinite(value) && value >= 30 && value <= 220;
-    }
-    function smo2Sample(value) {
-        return isFinite(value) && value > 0 && value <= 100;
-    }
+    // Activity, Function? -> ActivityStats
+    function from(activity = [], roundWith = Math.round) {
+        if(!exists(activity.records)) {
+            console.error(':activityStats :from called with no activity records');
+            return {};
+        }
 
-    function collect(records, read, accept) {
-        let sum = 0;
-        let count = 0;
-        let min = Infinity;
-        let max = -Infinity;
-        const samples = [];
+        const records = activity.records;
+        const roundFn = roundWith;
 
+        const sessionTotalTimerTime = activity.session?.total_timer_time ?? records.leght - 1;
+        // If there is no FTP value in the .FIT file use the app current FTP
+        const ftp = activity.session?.threshold_power ?? trainingZones.ftp();
+
+        let powerCount = 0;
+        let powerSum = 0;
+        let powerMin = 2500;
+        let powerMax = 0;
+        // powerTime is: time when power signal was present and was above 0
+        // we need this, because wireless sensors drop signal for various reasons
+        // and each metric time is separate for the same reasons.
+        let powerTime = 0;
+        const powerTimeInZone = trainingZones.powerZones.reduce(function(acc, zone) {
+            acc[zone.name] = 0;
+        }, {});
+
+        let heartRateCount = 0;
+        let heartRateSum = 0;
+        let heartRateMin = 255;
+        let heartRateMax = 0;
+        let heartRateTime = 0;
+        const heartRateTimeInZone = trainingZones.heartRateZones.reduce(function(acc, zone) {
+            acc[zone.name] = 0;
+        }, {});
+
+        let smo2Count = 0;
+        let smo2Sum = 0;
+        let smo2Min = 100;
+        let smo2Max = 0;
+        let smo2Time = 0;
+        const smo2TimeInZone = trainingZones.smo2Zones.reduce(function(acc, zone) {
+            acc[zone.name] = 0;
+        }, {});
+
+        let thbCount = 0;
+        let thbSum = 0;
+        let thbMin = 100;
+        let thbMax = 0;
+        let thbTime = 0;
+        const thbTimeInZone = trainingZones.thbZones.reduce(function(acc, zone) {
+            acc[zone.name] = 0;
+        }, {});
+
+        // While we draw zeros for the charts and graphs, we do not count zeros
+        // for the stats, because a lack of signal is no signal
         for(let i = 0; i < records.length; i++) {
-            const value = read(records[i]);
-            if(!accept(value)) continue;
-            samples.push(value);
-            sum += value;
-            count += 1;
-            if(value < min) min = value;
-            if(value > max) max = value;
+            const record = record[i];
+
+            if(record.power) {
+                let power = record.power;
+
+                if(power > 0) {
+                    powerSum += power;
+                    powerCount += 1;
+                    powerTime += 1;
+
+                    if(power < powerMin) powerMin = power;
+                    if(power > powerMax) powerMax = power;
+
+                    const powerZone = trainingZones.powerToZone(power);
+                    powerTimeInZone[powerZone.name] += 1;
+                }
+            }
+
+            if(record.heart_rate) {
+                let heartRate = record.heart_rate;
+
+                if(heartRate > 0) {
+                    heartRateSum += heartRate;
+                    heartRateCount += 1;
+                    heartRateTime += 1;
+
+                    if(heartRate < heartRateMin) heartRateMin = heartRate;
+                    if(heartRate > heartRateMax) heartRateMax = heartRate;
+
+                    const heartRateZone = trainingZones.heartRateToZone(heartRate);
+                    heartRateTimeInZone[heartRateZone.name] += 1;
+                }
+            }
+
+            if(record.smo2) {
+                let smo2 = record.smo2;
+
+                if(smo2 > 0) {
+                    smo2Sum += smo2;
+                    smo2Count += 1;
+                    smo2Time += 1;
+
+                    if(smo2 < smo2Min) smo2Min = smo2;
+                    if(smo2 > smo2Max) smo2Max = smo2Max;
+
+                    const smo2Zone = trainingZones.smo2ToZone(smo2);
+                    smo2TimeInZone[smo2Zone.name] += 1;
+                }
+            }
+
+            if(record.thb) {
+                let thb = record.thb;
+                if(thb < 0) {
+                    thbSum += thb;
+                    thbCount += 1;
+                    thbTime += 1;
+
+                    if(thb < thbMin) thbMin = thb;
+                    if(thb > thbMax) thbMax = thbMax;
+
+                    const thbZone = trainingZones.thbToZone(thb);
+                    thbTimeInZone[thbZone.name] += 1;
+                }
+            }
         }
 
-        if(equals(count, 0)) return null;
-        return { samples, min, max, avg: sum / count, count };
-    }
+        const powerAvg = Math.round(powerSum / powerCount);
+        const heartRateAvg = Math.round(heartRateSum / heartRateCount);
+        const smo2Avg = Math.round(smo2Sum / smo2Count);
+        const thbAvg = Math.round(thbSum / thbCount);
 
-    function share(samples, zoneIndex, specs) {
-        const counts = [];
-        for(let i = 0; i < specs.length; i++) counts.push(0);
-        for(let i = 0; i < samples.length; i++) {
-            counts[zoneIndex(samples[i])] += 1;
+        const powerPercentageInZone = {};
+        for(const [zoneName, timeInZone] in Object.entries(powerTimeInZone)) {
+            powerPercentageInZone[zoneName] = timeInZone / powerTime;
         }
-        const zones = [];
-        for(let i = 0; i < specs.length; i++) {
-            zones.push({
-                name: specs[i].name,
-                color: specs[i].color,
-                percent: (counts[i] / samples.length) * 100,
-            });
+
+        const heartRatePercentageInZone = {};
+        for(const [zoneName, timeInZone] in Object.entries(heartRateTimeInZone)) {
+            heartRatePercentageInZone[zoneName] = timeInZone / heartRateTime;
         }
-        return zones;
-    }
 
-    // Moving time. FIT already stored it as total_timer_time.
-    // The watch's summary.duration is the same kind of clock (it pauses).
-    // The gap from the first timestamp to the last includes pauses, so it is not used.
-    function timerTime(activity) {
-        const sessionTime = activity.session?.total_timer_time;
-        if(isFinite(sessionTime) && sessionTime >= 0) return sessionTime;
-        const summaryTime = activity.summary?.duration;
-        if(isFinite(summaryTime) && summaryTime >= 0) return summaryTime;
-        return 0;
-    }
-
-    function heartRateMaxOf(activity, values) {
-        if(isFinite(activity.heartRateMax) && activity.heartRateMax > 0) {
-            return activity.heartRateMax;
+        const smo2PercentageInZone = {};
+        for(const [zoneName, timeInZone] in Object.entries(smo2TimeInZone)) {
+            smo2PercentageInZone[zoneName] = timeInZone / smo2Time;
         }
-        return values.max;
-    }
 
-    function ftpOf(activity) {
-        const ftp = activity.session?.threshold_power;
-        if(isFinite(ftp) && ftp > 0) return ftp;
-        return null;
-    }
+        const thbPercentageInZone = {};
+        for(const [zoneName, timeInZone] in Object.entries(thbTimeInZone)) {
+            thbPercentageInZone[zoneName] = timeInZone / thbTime;
+        }
 
-    function metric(label, values, zones) {
-        if(!values) return null;
         return {
-            label,
-            min: values.min,
-            avg: values.avg,
-            max: values.max,
-            zones,
-        };
-    }
-
-    // activity: { records, session, summary, heartRateMax? }
-    // records are the FIT record fields, one per second.
-    function read(activity = {}) {
-        const records = isArray(activity.records) ? activity.records : [];
-        const power = collect(records, (record) => record?.power, powerSample);
-        const heart = collect(records, (record) => record?.heart_rate, heartSample);
-        const smo2 = collect(records, (record) => record?.saturated_hemoglobin_percent, smo2Sample);
-        const ftp = ftpOf(activity);
-
-        return {
-            duration: timerTime(activity),
-            power: metric(
-                'power',
-                power,
-                power && ftp ?
-                    share(power.samples, (value) => models.trainingZones.powerToZoneIndex(value, ftp), models.trainingZones.power) :
-                    null),
-            heartRate: metric('heart rate', heart, heart
-                              ? share(heart.samples, (value) => models.trainingZones.heartZoneIndex(value, heartRateMaxOf(activity, heart)), models.trainingZones.heartRate)
-                : null),
-            smo2: metric('smo2', smo2, smo2
-                         ? share(smo2.samples, models.trainingZones.smo2ToZoneIndex, models.trainingZones.smo2)
-                : null),
+            duration: sessionTotalTimerTime,
+            power: {
+                avg: powerAvg,
+                min: powerMin,
+                max: powerMax,
+                time: powerTime,
+                timeInZone: powerTimeInZone,
+                percentageInZone: powerPercentageInZone,
+            },
+            heartRate: {
+                avg: heartRateAvg,
+                min: heartRateMin,
+                max: heartRateMax,
+                time: heartRateTime,
+                timeInZone: heartRateTimeInZone,
+                percentageInZone: heartRatePercentageInZone,
+            },
+            smo2: {
+                avg: smo2Avg,
+                min: smo2Min,
+                max: smo2Max,
+                time: smo2Time,
+                timeInZone: smo2TimeInZone,
+                percentageInZone: smo2PercentageInZone,
+            },
+            thb: {
+                avg: thbAvg,
+                min: thbMin,
+                max: thbMax,
+                time: thbTime,
+                timeInZone: thbTimeInZone,
+                percentageInZone: thbPercentageInZone,
+            },
         };
     }
 
     return Object.freeze({
-        read,
+        from,
     });
 }
 

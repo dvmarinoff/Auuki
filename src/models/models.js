@@ -322,6 +322,8 @@ class Page extends Model {
     defaultIsValid(value) { return this.values.includes(value); }
 }
 
+// TODO: keep the state here, but remove the zone calculations,
+// and use the TrainingZones model for them
 class FTP extends Model {
     postInit(args = {}) {
         const self = this;
@@ -395,14 +397,14 @@ class FTP extends Model {
         return {name, index};
     }
     zoneToColor(zone) {
-        if(equals(zone, 'one'))   return '#636468';
-        if(equals(zone, 'two'))   return '#328AFF';
-        if(equals(zone, 'thee'))  return '#44A5AB';
-        if(equals(zone, 'four'))  return '#57C057';
-        if(equals(zone, 'five'))  return '#F8C73A';
-        if(equals(zone, 'six'))   return '#FF663A';
-        if(equals(zone, 'seven')) return '#FE340B';
-        return '#636468';
+        if(equals(zone, 'one'))   return appColors.get('zone-gray');
+        if(equals(zone, 'two'))   return appColors.get('zone-blue');
+        if(equals(zone, 'thee'))  return appColors.get('zone-teal');
+        if(equals(zone, 'four'))  return appColors.get('zone-green');
+        if(equals(zone, 'five'))  return appColors.get('zone-yellow');
+        if(equals(zone, 'six'))   return appColors.get('zone-orange');
+        if(equals(zone, 'seven')) return appColors.get('zone-red');
+        return appColors.get('zone-gray');
     }
     percentageToZone(value) {
         const self = this;
@@ -447,7 +449,7 @@ class HeartRateMax extends Model {
 }
 
 function AppColors() {
-    let map = new Map([
+    const map = new Map([
         ['zone-red', '#FE340B'],
         ['zone-orange', '#FF663A'],
         ['zone-yellow', '#F8C73A'],
@@ -457,8 +459,13 @@ function AppColors() {
         ['zone-gray', '#636468'],
     ]);
 
+    function get(name) {
+        return map.get(name);
+    }
+
     return {
         map,
+        get,
     };
 }
 
@@ -468,6 +475,14 @@ function TrainingZones() {
 
     let _abortController = new AbortController();
     let _signal = { signal: _abortController.signal };
+
+    function ftp() {
+        return _ftp;
+    }
+
+    function heartRateMax() {
+        return _heartRateMax;
+    }
 
     function start() {
         xf.sub('db:ftp', (ftp) => {
@@ -486,60 +501,67 @@ function TrainingZones() {
     // Same cuts as models.ftp.powerToZone. 1 means FTP.
     let powerCuts = [0.54, 0.75, 0.87, 0.94, 1.05, 1.20];
     const powerZones = [
-        { name: 'one',   color: AppColors.map.get('zone-gray') },
-        { name: 'two',   color: AppColors.map.get('zone-blue') },
-        { name: 'three', color: AppColors.map.get('zone-teal') },
-        { name: 'four',  color: AppColors.map.get('zone-green') },
-        { name: 'five',  color: AppColors.map.get('zone-yellow') },
-        { name: 'six',   color: AppColors.map.get('zone-orange') },
-        { name: 'seven', color: AppColors.map.get('zone-red') },
+        { index: 0, name: 'one',   color: appColors.map.get('zone-gray') },
+        { index: 1, name: 'two',   color: appColors.map.get('zone-blue') },
+        { index: 2, name: 'three', color: appColors.map.get('zone-teal') },
+        { index: 3, name: 'four',  color: appColors.map.get('zone-green') },
+        { index: 4, name: 'five',  color: appColors.map.get('zone-yellow') },
+        { index: 5, name: 'six',   color: appColors.map.get('zone-orange') },
+        { index: 6, name: 'seven', color: appColors.map.get('zone-red') },
     ];
+    // you can pass FTP from a FIT file activity or use the current one from the app
+    // which is set as default.
+    function powerToZone(power, ftp = _ftp) {
+        const base = ftp;
+        for(let i = 0; i < powerCuts.length; i++) {
+            if(power < (base * powerCuts[i])) return powerZones[i];
+        }
+        return last(powerZones);
+    }
 
     // Based on max heart rate
-    let heartRateCuts = [0.60, 0.70, 0.80, 0.90];
+    let heartRateCuts = [0.50, 0.60, 0.70, 0.80, 0.90];
     const heartRateZones = [
-        { name: 'one',   color: AppColors.map.get('zone-gray') },
-        { name: 'two',   color: AppColors.map.get('zone-blue') },
-        { name: 'three', color: AppColors.map.get('zone-green') },
-        { name: 'four',  color: AppColors.map.get('zone-yellow') },
-        { name: 'five',  color: AppColors.map.get('zone-red') },
+        // Zone zero does not have a color (as per Polar Heart Rate Zone System)
+        { index: 0, name: 'zero',  color: undefined },
+        { index: 1, name: 'one',   color: appColors.map.get('zone-gray') },
+        { index: 2, name: 'two',   color: appColors.map.get('zone-blue') },
+        { index: 3, name: 'three', color: appColors.map.get('zone-green') },
+        { index: 4, name: 'four',  color: appColors.map.get('zone-yellow') },
+        { index: 5, name: 'five',  color: appColors.map.get('zone-red') },
     ];
-
-    let smo2Cuts = [0.30, 0.70];
-    const smo2Zones = [
-        { name: 'one',   color: AppColors.map.get('zone-red') },
-        { name: 'two',   color: AppColors.map.get('zone-green') },
-        { name: 'three', color: AppColors.map.get('zone-blue') },
-    ];
-
-    function powerToZoneIndex(value) {
-        for(let i = 0; i < powerCuts.length; i++) {
-            if(value < _ftp * powerCuts[i]) return i;
-        }
-        return powerZones.length - 1;
-    }
-
-    function heartToRateZoneIndex(value, heartRateMax) {
-        const ratio = value / heartRateMax;
+    function heartRateToZone(heartRate, heartRateMax = _heartRateMax) {
+        const base = heartRateMax;
+        const ratio = heartRate / heartRateMax;
         for(let i = 0; i < heartRateCuts.length; i++) {
-            if(ratio < heartRateCuts[i]) return i;
+            if(ratio < heartRateCuts[i]) return heartRateZones[i];
         }
-        return heartRateZones.length - 1;
+        return last(heartRateZones);
     }
 
-    function smo2ToZoneIndex(value) {
-        if(value < smo2Cuts[0]) return 0;
-        if(value < smo2Cuts[1]) return 1;
-        return 2;
+    let smo2Cuts = [30, 70];
+    const smo2Zones = [
+        { index: 0, name: 'one',   color: appColors.map.get('zone-red') },
+        { index: 1, name: 'two',   color: appColors.map.get('zone-green') },
+        { index: 2, name: 'three', color: appColors.map.get('zone-blue') },
+    ];
+    function smo2ToZone(value) {
+        if(value < smo2Cuts[0]) return smo2Zones[0];
+        if(value < smo2Cuts[1]) return smo2Zones[1];
+        return last(smo2Zones);
     }
 
     return {
-        power: powerZones,
-        heartRate: heartRateZones,
-        smo2: smo2Zones,
-        powerToZoneIndex,
-        heartToRateZoneIndex,
-        smo2ToZoneIndex,
+        ftp,
+        heartRateMax,
+
+        powerZones: powerZones,
+        heartRateZones: heartRateZones,
+        smo2Zones: smo2Zones,
+
+        powerToZone,
+        heartRateToZone,
+        smo2ToZone,
     };
 }
 
@@ -1831,6 +1853,7 @@ const ftp = new FTP({prop: 'ftp', storage: LocalStorageItem});
 const heartRateMax = new HeartRateMax({prop: 'heartRateMax', storage: LocalStorageItem});
 const weight = new Weight({prop: 'weight', storage: LocalStorageItem});
 const trainingZones = TrainingZones();
+trainingZones.start();
 
 const theme = new Theme({prop: 'theme', storage: LocalStorageItem});
 const dockMode = new DockMode({prop: 'dockMode', storage: LocalStorageItem});
