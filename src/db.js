@@ -47,8 +47,6 @@ let db = {
     cadenceAvgCount: models.cadenceAvg.count,
     heartRateAvgCount: models.heartRateAvg.count,
 
-    heartRateMax: 0,
-
     // Targets
     powerTarget: models.powerTarget.default,
     resistanceTarget: models.resistanceTarget.default,
@@ -61,7 +59,9 @@ let db = {
 
     // Profile
     ftp: models.ftp.default,
+    heartRateMax: models.heartRateMax.default,
     weight: models.weight.default,
+
     theme: models.theme.default,
     dockMode: models.dockMode.default,
     measurement: models.measurement.default,
@@ -290,6 +290,10 @@ xf.reg(`ui:slope-target-dec`, (_, db) => {
 xf.reg('ui:ftp-set', (ftp, db) => {
     db.ftp = models.ftp.set(ftp);
     models.ftp.backup(db.ftp);
+});
+xf.reg('ui:heart-rate-max-set', (heartRateMax, db) => {
+    db.heartRateMax = models.heartRateMax.set(heartRateMax);
+    models.heartRateMax.backup(db.heartRateMax);
 });
 xf.reg('ui:weight-set', (weight, db) => {
     db.weight = models.weight.set(weight);

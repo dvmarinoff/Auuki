@@ -12,7 +12,7 @@ import API from './api.js';
 import { workouts as workoutsFile }  from '../workouts/workouts.js';
 import { zwo } from '../workouts/zwo.js';
 import { fileHandler } from '../file.js';
-import { cardFromMessages } from '../activity/workout-card.js';
+import { cardFromMessages, workoutSnapshot } from '../activity/workout-card.js';
 import { Model as Cycling } from '../physics.js';
 import { fit } from '../fit/fit.js';
 
@@ -426,6 +426,123 @@ class FTP extends Model {
     }
 }
 
+class HeartRateMax extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: parseInt,
+        };
+        self.state       = self.default;
+        self.min         = args.min ?? 100;
+        self.max         = args.max ?? 220;
+        self.storage     = args.storage(storageModel);
+    }
+    defaultValue() { return 190; }
+    defaultIsValid(value) {
+        const self = this;
+        return Number.isInteger(value) && inRange(self.min, self.max, value);
+    }
+}
+
+function AppColors() {
+    let map = new Map([
+        ['zone-red', '#FE340B'],
+        ['zone-orange', '#FF663A'],
+        ['zone-yellow', '#F8C73A'],
+        ['zone-green', '#57C057'],
+        ['zone-teal', '#44A5AB'],
+        ['zone-blue', '#328AFF'],
+        ['zone-gray', '#636468'],
+    ]);
+
+    return {
+        map,
+    };
+}
+
+function TrainingZones() {
+    let _heartRateMax = heartRateMax.defaultValue();
+    let _ftp = ftp.defaultValue();
+
+    let _abortController = new AbortController();
+    let _signal = { signal: _abortController.signal };
+
+    function start() {
+        xf.sub('db:ftp', (ftp) => {
+            _ftp = ftp;
+        }, _signal);
+
+        xf.sub('db:heartRateMax', (heartRateMax) => {
+            _heartRateMax = heartRateMax;
+        }, _signal);
+    }
+
+    function stop() {
+        _abortController.abort();
+    }
+
+    // Same cuts as models.ftp.powerToZone. 1 means FTP.
+    let powerCuts = [0.54, 0.75, 0.87, 0.94, 1.05, 1.20];
+    const powerZones = [
+        { name: 'one',   color: AppColors.map.get('zone-gray') },
+        { name: 'two',   color: AppColors.map.get('zone-blue') },
+        { name: 'three', color: AppColors.map.get('zone-teal') },
+        { name: 'four',  color: AppColors.map.get('zone-green') },
+        { name: 'five',  color: AppColors.map.get('zone-yellow') },
+        { name: 'six',   color: AppColors.map.get('zone-orange') },
+        { name: 'seven', color: AppColors.map.get('zone-red') },
+    ];
+
+    // Based on max heart rate
+    let heartRateCuts = [0.60, 0.70, 0.80, 0.90];
+    const heartRateZones = [
+        { name: 'one',   color: AppColors.map.get('zone-gray') },
+        { name: 'two',   color: AppColors.map.get('zone-blue') },
+        { name: 'three', color: AppColors.map.get('zone-green') },
+        { name: 'four',  color: AppColors.map.get('zone-yellow') },
+        { name: 'five',  color: AppColors.map.get('zone-red') },
+    ];
+
+    let smo2Cuts = [0.30, 0.70];
+    const smo2Zones = [
+        { name: 'one',   color: AppColors.map.get('zone-red') },
+        { name: 'two',   color: AppColors.map.get('zone-green') },
+        { name: 'three', color: AppColors.map.get('zone-blue') },
+    ];
+
+    function powerToZoneIndex(value) {
+        for(let i = 0; i < powerCuts.length; i++) {
+            if(value < _ftp * powerCuts[i]) return i;
+        }
+        return powerZones.length - 1;
+    }
+
+    function heartToRateZoneIndex(value, heartRateMax) {
+        const ratio = value / heartRateMax;
+        for(let i = 0; i < heartRateCuts.length; i++) {
+            if(ratio < heartRateCuts[i]) return i;
+        }
+        return heartRateZones.length - 1;
+    }
+
+    function smo2ToZoneIndex(value) {
+        if(value < smo2Cuts[0]) return 0;
+        if(value < smo2Cuts[1]) return 1;
+        return 2;
+    }
+
+    return {
+        power: powerZones,
+        heartRate: heartRateZones,
+        smo2: smo2Zones,
+        powerToZoneIndex,
+        heartToRateZoneIndex,
+        smo2ToZoneIndex,
+    };
+}
+
 class Weight extends Model {
     postInit(args = {}) {
         const self = this;
@@ -586,6 +703,8 @@ class Activity extends Model {
             blob,
             summary,
         };
+        const snapshot = workoutSnapshot(db.workout);
+        if(snapshot) record.workout = snapshot;
 
         this.add(summary, db.activity);
         idb.put('activity', record);
@@ -639,13 +758,27 @@ class Activity extends Model {
         const { renderWorkoutCardJpeg } = await import('../activity/workout-card-canvas.js');
         const buffer = await record.blob.arrayBuffer();
         const messages = fit.FITjs.decode(new DataView(buffer));
-        const card = cardFromMessages(messages, record.summary ?? {});
+        const workout = record.workout?.intervals
+            ? record.workout
+            : await self.workoutByName(record.summary?.name);
+        const card = cardFromMessages(messages, record.summary ?? {}, workout);
         const jpeg = await renderWorkoutCardJpeg(card);
         fileHandler.download()(
             jpeg,
             self.imageFileName(record.summary?.timestamp),
             'image/jpeg'
         );
+    }
+    // Older saves have no stored plan. Match the ride name to the library.
+    async workoutByName(name) {
+        if(!isString(name) || equals(name.trim(), '')) return null;
+        const saved = await idb.getAll('workouts') ?? [];
+        const builtins = workouts.defaultValue();
+        const list = saved.concat(builtins);
+        for(let workout of list) {
+            if(equals(workout?.meta?.name, name)) return workout;
+        }
+        return null;
     }
     fileName(timestamp) {
         return `workout-${dateToDashString(new Date(timestamp))}.fit`;
@@ -1674,6 +1807,8 @@ class TSS {
 
 const api = API();
 
+const appColors = AppColors();
+
 const power = new Power({prop: 'power'});
 const cadence = new Cadence({prop: 'cadence'});
 const heartRate = new HeartRate({prop: 'heartRate'});
@@ -1693,7 +1828,10 @@ const mode = new Mode({prop: 'mode'});
 const page = new Page({prop: 'page'});
 
 const ftp = new FTP({prop: 'ftp', storage: LocalStorageItem});
+const heartRateMax = new HeartRateMax({prop: 'heartRateMax', storage: LocalStorageItem});
 const weight = new Weight({prop: 'weight', storage: LocalStorageItem});
+const trainingZones = TrainingZones();
+
 const theme = new Theme({prop: 'theme', storage: LocalStorageItem});
 const dockMode = new DockMode({prop: 'dockMode', storage: LocalStorageItem});
 const volume = new Volume({prop: 'volume', storage: LocalStorageItem});
@@ -1746,7 +1884,10 @@ let models = {
     mode,
     page,
     ftp,
+    heartRateMax,
     weight,
+    trainingZones,
+    appColors,
     dockMode,
     volume,
     theme,

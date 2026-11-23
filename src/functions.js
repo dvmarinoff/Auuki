@@ -48,6 +48,10 @@ function isNumber(x) {
     return equals(typeof x, 'number');
 }
 
+function isFinite(value) {
+    return isNumber(value) && Number.isFinite(value);
+}
+
 function isAtomic(x) {
     return isNumber(x) || isString(x);
 }
@@ -730,6 +734,7 @@ export {
     isString,
     isCollection,
     isNumber,
+    isFinite,
     isAtomic,
     validate,
 

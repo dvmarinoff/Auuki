@@ -77,6 +77,44 @@ input[type=number]::-webkit-outer-spin-button {
 }
 /* END Reset */
 
+/* Fonts */
+
+/* Roboto Regular */
+@font-face {
+    font-display: swap;
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 400;
+    src: url('../fonts/roboto-v51-latin-regular.woff2') format('woff2');
+}
+/* Roboto 700, Bold (Figma) */
+@font-face {
+    font-display: swap;
+    font-family: 'Roboto';
+    font-style: normal;
+    font-weight: 700;
+    src: url('../fonts/roboto-v51-latin-700.woff2') format('woff2');
+}
+
+/* Rubik Regular */
+@font-face {
+    font-display: swap;
+    font-family: 'Rubik';
+    font-style: normal;
+    font-weight: 400;
+    src: url('../fonts/rubik-v31-latin-regular.woff2') format('woff2');
+}
+/* Rubik 700, Bold (Figma) */
+@font-face {
+    font-display: swap;
+    font-family: 'Rubik';
+    font-style: normal;
+    font-weight: 700;
+    src: url('../fonts/rubik-v31-latin-700.woff2') format('woff2');
+}
+
+/* END Fonts */
+
 /* Defaults */
 html {
     font-size: 10px;
@@ -225,6 +263,7 @@ input, svg, a,
 :root {
     --ssb-font-family: 'Roboto', sans-serif;
     --ssr-font-family: 'Roboto', sans-serif;
+    font-variant-numeric: tabular-nums;
 }
 
 body {

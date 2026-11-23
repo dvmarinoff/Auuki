@@ -3,115 +3,48 @@
 //
 // Draws the card defined by workout-card.js.
 
-import { pointsFor } from './workout-card.js';
+import { formatTime } from '../utils.js';
+import { models } from '../models/models.js';
+import { metricsOnCard, pointsFor, sectionStatsBox, zoneLabel } from './workout-card.js';
 
 const COLOR = {
-    bg: '#28272D',
-    text: '#ffffff',
-    muted: '#aaaaaa',
-    plot: '#35363a',
-    power: '#F8C73A',
+    power: models.appColors.get('zone-yellow'),
     powerFill: 'rgba(248, 199, 58, 0.35)',
-    heartRate: '#FE340B',
-    smo2: '#57C057',
-    thb: '#FF663A',
-    ftp: '#8a8a93',
+    heartRate: models.appColors.get('zone-red'),
+    smo2: models.appColors.get('zone-green'),
+    thb: models.appColors.get('zone-orange'),
+    divider: 'rgba(255, 255, 255, 0.35)',
 };
 
-const FONT = 'Roboto, sans-serif';
-
 const LINE = [
-    { key: 'heartRate', color: COLOR.heartRate, label: 'Heart rate' },
-    { key: 'smo2', color: COLOR.smo2, label: 'SmO2' },
-    { key: 'thb', color: COLOR.thb, label: 'THb' },
+    { key: 'heartRate', color: COLOR.heartRate },
+    { key: 'smo2', color: COLOR.smo2 },
+    { key: 'thb', color: COLOR.thb },
 ];
 
-function loadLogo() {
-    const image = document.querySelector('#auuki-logo-letters');
-    if(!image) return Promise.reject(new Error('Could not load the Auuki logo.'));
+function loadBackground() {
+    const image = document.querySelector('#uploadable-bg');
+    if(!image) return Promise.reject(new Error('Could not load the upload background.'));
     if(image.complete && image.naturalWidth > 0) return Promise.resolve(image);
     return new Promise((resolve, reject) => {
         image.addEventListener('load', () => resolve(image), { once: true });
         image.addEventListener('error', () => {
-            reject(new Error('Could not load the Auuki logo.'));
+            reject(new Error('Could not load the upload background.'));
         }, { once: true });
     });
 }
 
-// The file's black background would show up as a black box on #28272D.
-function knockOutBlack(image) {
-    const plate = document.createElement('canvas');
-    plate.width = image.naturalWidth || image.width;
-    plate.height = image.naturalHeight || image.height;
-    const ctx = plate.getContext('2d');
-    ctx.drawImage(image, 0, 0);
-    const imageData = ctx.getImageData(0, 0, plate.width, plate.height);
-    const px = imageData.data;
-    for(let i = 0; i < px.length; i += 4) {
-        if(px[i] < 28 && px[i + 1] < 28 && px[i + 2] < 28) {
-            px[i + 3] = 0;
-        }
-    }
-    ctx.putImageData(imageData, 0, 0);
-    return plate;
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-}
-
-function fitText(ctx, text, maxWidth) {
-    if(ctx.measureText(text).width <= maxWidth) return text;
-    let shown = text;
-    while(shown.length > 1 && ctx.measureText(`${shown}…`).width > maxWidth) {
-        shown = shown.slice(0, -1);
-    }
-    return `${shown}…`;
-}
-
-function drawLogo(ctx, logo, card) {
-    const cut = knockOutBlack(logo);
-    const height = 56;
-    const width = Math.round(height * (cut.width / cut.height));
-    const x = card.width - 64 - width;
-    const y = 42;
-    ctx.drawImage(cut, x, y, width, height);
-    return x;
-}
-
-function drawHeader(ctx, card, logoLeft) {
-    const maxWidth = Math.max(200, logoLeft - 64 - 28);
-    ctx.fillStyle = COLOR.text;
-    ctx.font = `600 44px ${FONT}`;
-    ctx.fillText(fitText(ctx, card.name, maxWidth), 64, 86);
-    if(card.dateLabel) {
-        ctx.fillStyle = COLOR.muted;
-        ctx.font = `24px ${FONT}`;
-        ctx.fillText(card.dateLabel, 64, 124);
-    }
-}
-
-function drawTiles(ctx, card) {
-    const tiles = card.tiles;
-    if(tiles.length === 0) return;
-    const x0 = 64;
-    const gap = 18;
-    const width = (card.width - 128 - gap * (tiles.length - 1)) / tiles.length;
-    for(let i = 0; i < tiles.length; i++) {
-        const x = x0 + i * (width + gap);
-        ctx.fillStyle = COLOR.muted;
-        ctx.font = `18px ${FONT}`;
-        ctx.fillText(tiles[i].label, x, 186);
-        ctx.fillStyle = COLOR.text;
-        ctx.font = `30px ${FONT}`;
-        ctx.fillText(tiles[i].value, x, 226);
-    }
+// Scale the photo so it covers the card. The card and the file are both
+// 1024 by 683, so this draw is one-to-one unless the file changes size.
+function drawBackground(ctx, image, card) {
+    const sw = image.naturalWidth || image.width;
+    const sh = image.naturalHeight || image.height;
+    const scale = Math.max(card.width / sw, card.height / sh);
+    const dw = sw * scale;
+    const dh = sh * scale;
+    const dx = (card.width - dw) / 2;
+    const dy = (card.height - dh) / 2;
+    ctx.drawImage(image, dx, dy, dw, dh);
 }
 
 function strokeSeries(ctx, points, color, width) {
@@ -136,6 +69,19 @@ function strokeSeries(ctx, points, color, width) {
         }
     }
     ctx.stroke();
+    // A lone reading has no neighbor to connect to. Draw a short mark
+    // so that one sample is still visible.
+    ctx.beginPath();
+    for(let i = 0; i < points.length; i++) {
+        const point = points[i];
+        if(!point) continue;
+        const prev = i > 0 && points[i - 1];
+        const next = i + 1 < points.length && points[i + 1];
+        if(prev || next) continue;
+        ctx.moveTo(point.x, point.y);
+        ctx.lineTo(point.x + Math.max(2, width), point.y);
+    }
+    ctx.stroke();
     ctx.restore();
 }
 
@@ -146,9 +92,11 @@ function fillPower(ctx, points, plot) {
     let run = [];
     function closeRun() {
         if(run.length === 0) return;
-        ctx.moveTo(run[0].x, baseline);
+        const left = run[0].x;
+        const right = run.length === 1 ? run[0].x + 2 : run[run.length - 1].x;
+        ctx.moveTo(left, baseline);
         for(let i = 0; i < run.length; i++) ctx.lineTo(run[i].x, run[i].y);
-        ctx.lineTo(run[run.length - 1].x, baseline);
+        ctx.lineTo(right, baseline);
         ctx.closePath();
         run = [];
     }
@@ -162,51 +110,15 @@ function fillPower(ctx, points, plot) {
     ctx.restore();
 }
 
-function drawFtp(ctx, card) {
-    if(!card.ftp || !card.series.power) return;
+function drawMetrics(ctx, card) {
     const plot = card.plot;
-    const y = pointsFor([card.ftp], card.series.power.scale, {
-        x: plot.x,
-        y: plot.y,
-        width: 0,
-        height: plot.height,
-    })[0].y;
-    ctx.save();
-    ctx.strokeStyle = COLOR.ftp;
-    ctx.lineWidth = 2;
-    ctx.setLineDash([8, 8]);
-    ctx.beginPath();
-    ctx.moveTo(plot.x, y);
-    ctx.lineTo(plot.x + plot.width, y);
-    ctx.stroke();
-    ctx.restore();
-    ctx.fillStyle = COLOR.muted;
-    ctx.font = `18px ${FONT}`;
-    const label = `FTP ${Math.round(card.ftp)}`;
-    const labelY = y < plot.y + 28 ? y + 22 : y - 10;
-    ctx.fillText(label, plot.x + 12, labelY);
-}
-
-function drawPlot(ctx, card) {
-    const plot = card.plot;
-    roundRect(ctx, plot.x, plot.y, plot.width, plot.height, 16);
-    ctx.fillStyle = COLOR.plot;
-    ctx.fill();
-
     const power = card.series.power;
     const anyLine = power || card.series.heartRate || card.series.smo2 || card.series.thb;
-    if(!anyLine) {
-        ctx.fillStyle = COLOR.muted;
-        ctx.font = `28px ${FONT}`;
-        ctx.fillText('No recorded metrics', plot.x + 36, plot.y + plot.height / 2);
-        return;
-    }
-
-    drawFtp(ctx, card);
+    if(!anyLine) return;
 
     if(power) {
         const points = pointsFor(power.buckets, power.scale, plot);
-        fillPower(ctx, points, plot);
+        // fillPower(ctx, points, plot);
         strokeSeries(ctx, points, COLOR.power, 3);
     }
     for(let i = 0; i < LINE.length; i++) {
@@ -217,44 +129,168 @@ function drawPlot(ctx, card) {
     }
 }
 
-function drawLegend(ctx, card) {
-    const items = [];
-    if(card.series.power) items.push({ color: COLOR.power, label: 'Power' });
-    for(let i = 0; i < LINE.length; i++) {
-        if(card.series[LINE[i].key]) items.push(LINE[i]);
-    }
-    let x = 64;
-    const y = card.height - 52;
-    ctx.font = `20px ${FONT}`;
-    for(let i = 0; i < items.length; i++) {
-        ctx.fillStyle = items[i].color;
-        roundRect(ctx, x, y - 14, 22, 8, 4);
-        ctx.fill();
-        x += 32;
-        ctx.fillStyle = COLOR.text;
-        ctx.fillText(items[i].label, x, y);
-        x += ctx.measureText(items[i].label).width + 28;
+// Interval bars, same idea as the on-screen workout graph:
+// width is time, height is the power target, color is the zone.
+function drawWorkoutBars(ctx, card) {
+    const plot = card.workoutPlot;
+    const bars = card.workoutBars ?? [];
+    for(let i = 0; i < bars.length; i++) {
+        const bar = bars[i];
+        const x0 = plot.x + bar.x0 * plot.width;
+        const x1 = plot.x + bar.x1 * plot.width;
+        const h = bar.h * plot.height;
+        const y = plot.y + plot.height - h;
+        ctx.fillStyle = bar.color;
+        ctx.fillRect(x0, y, Math.max(1, x1 - x0), h);
     }
 }
 
+function drawCharts(ctx, card) {
+    const top = card.plot;
+    const bottom = card.workoutPlot;
+
+    // No filled rectangle. The photo stays visible behind the lines and bars.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(top.x, top.y, top.width, (bottom.y + bottom.height) - top.y);
+    ctx.clip();
+    drawMetrics(ctx, card);
+    drawWorkoutBars(ctx, card);
+    ctx.restore();
+
+    ctx.strokeStyle = COLOR.divider;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(top.x, bottom.y + 0.5);
+    ctx.lineTo(top.x + top.width, bottom.y + 0.5);
+    ctx.stroke();
+}
+
+// The page already loads Rubik. Ask for it before painting so the numbers
+// are not drawn in a stand-in face.
+function loadType() {
+    if(!document.fonts?.load) return Promise.resolve();
+    return Promise.all([
+        document.fonts.load('400 12px Rubik'),
+        document.fonts.load('400 10px Rubik'),
+        document.fonts.load('700 14px Rubik'),
+        document.fonts.load('700 24px Rubik'),
+        document.fonts.load('700 32px Rubik'),
+    ]).then(() => {});
+}
+
+function whole(value) {
+    return `${Math.round(value)}`;
+}
+
+function drawSingleStat(ctx, card, box) {
+    const spec = card.layout.singleStat;
+    const centerX = box.left + box.width / 2;
+    const clock = formatTime({
+        value: Math.round(card.stats?.duration ?? 0),
+        format: 'hh:mm:ss',
+    });
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `400 ${spec.labelSize}px Rubik`;
+    ctx.fillText('DURATION', centerX, box.top + spec.labelHeight / 2);
+    ctx.font = `700 ${spec.valueSize}px Rubik`;
+    ctx.fillText(clock, centerX, box.top + spec.labelHeight + spec.labelGap + spec.valueHeight / 2);
+}
+
+function drawZoneBar(ctx, zones, x, y, layout) {
+    const bar = layout.zoneBar;
+    const labelSize = layout.tripleStat.zoneLabelSize;
+    if(!zones || zones.length === 0) return;
+
+    let cursor = x;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${labelSize}px Rubik`;
+    for(let i = 0; i < zones.length; i++) {
+        const zone = zones[i];
+        if(!(zone.percent > 0)) continue;
+        const width = (zone.percent / 100) * bar.width;
+        ctx.fillStyle = zone.color;
+        ctx.fillRect(cursor, y, width, bar.height);
+        const label = zoneLabel(zone.percent, bar.hideLabelBelow);
+        if(label) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(label, cursor + width / 2, y + bar.height / 2);
+        }
+        cursor += width;
+    }
+}
+
+function drawTripleStat(ctx, stat, x, y, layout) {
+    const spec = layout.tripleStat;
+    const bar = layout.zoneBar;
+    const centerX = x + bar.width / 2;
+    const columns = [
+        { key: 'min', width: spec.columnWidth.min, size: spec.minSize, caption: 'min' },
+        { key: 'avg', width: spec.columnWidth.avg, size: spec.avgSize, caption: 'avg' },
+        { key: 'max', width: spec.columnWidth.max, size: spec.maxSize, caption: 'max' },
+    ];
+    const valuesWidth = spec.columnWidth.min + spec.columnWidth.avg + spec.columnWidth.max
+        + spec.columnGap * 2;
+    const valuesTop = y + spec.labelHeight;
+    const baseline = valuesTop + spec.valueHeight;
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `400 ${spec.labelSize}px Rubik`;
+    ctx.fillText(stat.label.toUpperCase(), centerX, y + spec.labelHeight / 2);
+
+    let columnX = centerX - valuesWidth / 2;
+    for(let i = 0; i < columns.length; i++) {
+        const column = columns[i];
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = `700 ${column.size}px Rubik`;
+        ctx.fillText(whole(stat[column.key]), columnX + column.width / 2, baseline);
+        ctx.textBaseline = 'middle';
+        ctx.font = `400 ${spec.captionSize}px Rubik`;
+        ctx.fillText(
+            column.caption,
+            columnX + column.width / 2,
+            baseline + spec.captionGap + spec.captionHeight / 2,
+        );
+        columnX += column.width + spec.columnGap;
+    }
+
+    const barTop = baseline + spec.captionGap + spec.captionHeight + spec.zoneGap;
+    drawZoneBar(ctx, stat.zones, x, barTop, layout);
+}
+
+function drawSectionStats(ctx, card) {
+    if(!card.stats || !card.layout) return;
+    const box = sectionStatsBox(card);
+    const metrics = metricsOnCard(card.stats);
+    const spec = card.layout.sectionStats;
+
+    ctx.save();
+    drawSingleStat(ctx, card, box);
+    for(let i = 0; i < metrics.length; i++) {
+        const x = box.left + i * (card.layout.zoneBar.width + spec.columnGap);
+        drawTripleStat(ctx, metrics[i], x, box.rowTop, card.layout);
+    }
+    ctx.restore();
+}
+
 async function renderWorkoutCard(card) {
-    if(document.fonts?.ready) await document.fonts.ready;
-    const logo = await loadLogo();
+    const background = await loadBackground();
+    await loadType();
     const canvas = document.createElement('canvas');
     canvas.width = card.width;
     canvas.height = card.height;
     const ctx = canvas.getContext('2d');
     if(!ctx) throw new Error('This browser cannot draw the workout image.');
 
-    ctx.fillStyle = COLOR.bg;
-    ctx.fillRect(0, 0, card.width, card.height);
-    ctx.textBaseline = 'alphabetic';
-
-    const logoLeft = drawLogo(ctx, logo, card);
-    drawHeader(ctx, card, logoLeft);
-    drawTiles(ctx, card);
-    drawPlot(ctx, card);
-    drawLegend(ctx, card);
+    drawBackground(ctx, background, card);
+    drawCharts(ctx, card);
+    drawSectionStats(ctx, card);
     return canvas;
 }
 
