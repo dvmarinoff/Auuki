@@ -141,13 +141,14 @@ const SPEC = Object.freeze({
     ],
 });
 
-// const COOLDOWN_KEEP_SECONDS = layout.cooldownKeepSeconds;
-
-function singleStatHeight(spec) {
+function singleStatHeight() {
+    const spec = SPEC.singleStat;
     return spec.labelHeight + spec.labelGap + spec.valueHeight;
 }
 
-function tripleStatHeight(spec, zone) {
+function tripleStatHeight() {
+    const spec = SPEC.tripleStat;
+    const zone = SPEC.zoneBar;
     return spec.labelHeight
         + spec.valueHeight
         + spec.captionGap
@@ -184,8 +185,9 @@ function frames() {
 
 const CARD = frames();
 
-function tileCount(stats, tiles) {
+function tileCount(stats) {
     if(!exists(stats)) return 0;
+    const tiles = SPEC.tiles;
     let count = 0;
     for(let i = 0; i < tiles.length; i++) {
         const metric = stats[tiles[i].key];
@@ -194,29 +196,30 @@ function tileCount(stats, tiles) {
     return count;
 }
 
-function sectionStatsBox(card) {
-    const spec = card.layout.sectionStats;
-    const zone = card.layout.zoneBar;
-    const count = tileCount(card.stats, card.layout.tiles);
+function sectionStatsBox(stats) {
+    const spec = SPEC.sectionStats;
+    const zone = SPEC.zoneBar;
+    const count = tileCount(stats);
     let groupWidth = 0;
     if(count > 0) {
         groupWidth = count * zone.width + (count - 1) * spec.columnGap;
     }
-    let height = singleStatHeight(card.layout.singleStat);
+    let height = singleStatHeight();
     if(count > 0) {
-        height = height + spec.rowGap + tripleStatHeight(card.layout.tripleStat, zone);
+        height = height + spec.rowGap + tripleStatHeight();
     }
-    let left = (card.frame.width - groupWidth) / 2;
+    let left = (CARD.width - groupWidth) / 2;
     if(isNumber(spec.x)) left = spec.x;
-    let top = card.frame.plot.y - spec.aboveCharts - height;
+    let top = CARD.plot.y - spec.aboveCharts - height;
     if(isNumber(spec.y)) top = spec.y;
-    const rowTop = top + singleStatHeight(card.layout.singleStat) + spec.rowGap;
+    const rowTop = top + singleStatHeight() + spec.rowGap;
     return { left, top, width: groupWidth, height, count, rowTop };
 }
 
 // One layout pixel covers exportScale bitmap pixels. Rounding here parks an
 // edge on a whole bitmap dot after the canvas transform.
-function deviceEdge(layoutPixel, scale) {
+function deviceEdge(layoutPixel) {
+    const scale = SPEC.exportScale;
     return Math.round(layoutPixel * scale) / scale;
 }
 
@@ -254,8 +257,6 @@ function cardFromMessages(stats, workout) {
         stats,
         workout,
         window: chartWindow(stats.duration, workoutSeconds),
-        SPEC,
-        frame: CARD,
     };
 }
 
@@ -291,14 +292,14 @@ function workoutSnapshot(workout) {
     return { duration, intervals: slim };
 }
 
-function rangeFor(spec, metric) {
-    if(exists(spec.fixedMin)) {
-        return { min: spec.fixedMin, max: spec.fixedMax };
+function rangeFor(line, metric) {
+    if(exists(line.fixedMin)) {
+        return { min: line.fixedMin, max: line.fixedMax };
     }
-    if(exists(spec.headroom)) {
-        let top = metric.max * spec.headroom;
-        if(top < spec.minTop) top = spec.minTop;
-        return { min: spec.floor, max: top };
+    if(exists(line.headroom)) {
+        let top = metric.max * line.headroom;
+        if(top < line.minTop) top = line.minTop;
+        return { min: line.floor, max: top };
     }
     let lo = metric.min;
     let hi = metric.max;
@@ -307,11 +308,11 @@ function rangeFor(spec, metric) {
         lo = lo - 1;
         hi = hi + 1;
     } else {
-        const pad = spread * spec.pad;
+        const pad = spread * line.pad;
         lo = lo - pad;
         hi = hi + pad;
     }
-    if(lo < spec.floor) lo = spec.floor;
+    if(lo < line.floor) lo = line.floor;
     if(hi <= lo) hi = lo + 1;
     return { min: lo, max: hi };
 }
@@ -322,9 +323,9 @@ function drawLines(ctx, card) {
     const windowSeconds = card.window.seconds;
     if(!(windowSeconds > 0)) return;
 
-    const plot = card.frame.plot;
-    const specs = card.layout.lines;
-    const charts = card.layout.charts;
+    const plot = CARD.plot;
+    const specs = SPEC.lines;
+    const charts = SPEC.charts;
     const pens = [];
     const plotBottom = plot.y + plot.height;
     let mark = charts.lineWidth;
@@ -411,8 +412,9 @@ function drawLines(ctx, card) {
     ctx.restore();
 }
 
-function shownPower(power, ftp, spec) {
-    if(power < spec.relativeBelow) {
+function shownPower(power, ftp) {
+    const workout = SPEC.workout;
+    if(power < workout.relativeBelow) {
         let value = power;
         if(ftp > 0) {
             value = Math.round((Math.round(power * 100) / 100) * ftp);
@@ -422,9 +424,10 @@ function shownPower(power, ftp, spec) {
     return power;
 }
 
-function barHeight(power, powerMax, spec) {
-    const ratio = (power / powerMax) * spec.heightScale;
-    if(ratio < spec.shortBelow) return spec.minHeight;
+function barHeight(power, powerMax) {
+    const workout = SPEC.workout;
+    const ratio = (power / powerMax) * workout.heightScale;
+    if(ratio < workout.shortBelow) return workout.minHeight;
     if(ratio > 1) return 1;
     return ratio;
 }
@@ -437,14 +440,12 @@ function drawWorkout(ctx, card) {
     const windowSeconds = card.window.seconds;
     if(!(windowSeconds > 0)) return;
 
-    const plot = card.frame.workoutPlot;
-    const spec = card.layout.workout;
+    const plot = CARD.workoutPlot;
     const trainingZones = models.trainingZones;
     const powerMax = card.stats.power.max;
     const powerBase = card.stats.powerBase;
-    const scale = card.layout.exportScale;
-    const dot = 1 / scale;
-    const bottom = deviceEdge(plot.y + plot.height, scale);
+    const dot = 1 / SPEC.exportScale;
+    const bottom = deviceEdge(plot.y + plot.height);
 
     let cursor = 0;
     const intervalsLength = workout.intervals.length;
@@ -473,15 +474,15 @@ function drawWorkout(ctx, card) {
             let end = cursor;
             if(cursor > windowSeconds) end = windowSeconds;
 
-            const watts = shownPower(power, powerBase, spec);
-            const fraction = barHeight(watts, powerMax, spec);
+            const watts = shownPower(power, powerBase);
+            const fraction = barHeight(watts, powerMax);
             const x0 = plot.x + (t0 / windowSeconds) * plot.width;
             const x1 = plot.x + (end / windowSeconds) * plot.width;
             const rawTop = plot.y + plot.height - fraction * plot.height;
-            const left = deviceEdge(x0, scale);
-            const right = deviceEdge(x1, scale);
+            const left = deviceEdge(x0);
+            const right = deviceEdge(x1);
             let barWidth = right - left;
-            let barHeightPx = bottom - deviceEdge(rawTop, scale);
+            let barHeightPx = bottom - deviceEdge(rawTop);
             if(!(barWidth > 0)) barWidth = dot;
             if(!(barHeightPx > 0)) barHeightPx = dot;
             ctx.fillStyle = trainingZones.powerToZone(watts, powerBase).color;
@@ -498,7 +499,7 @@ function metricZones(key) {
     return [];
 }
 
-function drawZoneBar(ctx, percentageInZone, zones, x, y, spec) {
+function drawZoneBar(ctx, percentageInZone, zones, x, y) {
     if(!exists(percentageInZone)) return;
     // Zone zero is time below the first heart-rate zone. It is not a slice,
     // and it is not part of the width total. The slices that remain fill the
@@ -514,14 +515,14 @@ function drawZoneBar(ctx, percentageInZone, zones, x, y, spec) {
         total = total + share.exact;
     }
     if(!(total > 0)) return;
-    const bar = spec.zoneBar;
-    const labelSize = spec.tripleStat.zoneLabelSize;
+    const bar = SPEC.zoneBar;
+    const labelSize = SPEC.tripleStat.zoneLabelSize;
     let cursor = x;
     ctx.textAlign = 'center';
     // 'middle' centers the font box. Digits sit above that line, so the
     // label is placed from the measured ink instead.
     ctx.textBaseline = 'alphabetic';
-    ctx.font = `700 ${labelSize}px ${spec.font}`;
+    ctx.font = `700 ${labelSize}px ${SPEC.font}`;
 
     for(let i = 0; i < zones.length; i++) {
         const zone = zones[i];
@@ -532,11 +533,10 @@ function drawZoneBar(ctx, percentageInZone, zones, x, y, spec) {
         if(!(percent > 0)) continue;
         const width = (percent / total) * bar.width;
         if(!exists(zone.color)) continue;
-        const scale = spec.exportScale;
-        const left = deviceEdge(cursor, scale);
-        const right = deviceEdge(cursor + width, scale);
-        const top = deviceEdge(y, scale);
-        const bottom = deviceEdge(y + bar.height, scale);
+        const left = deviceEdge(cursor);
+        const right = deviceEdge(cursor + width);
+        const top = deviceEdge(y);
+        const bottom = deviceEdge(y + bar.height);
         const sliceWidth = right - left;
         const sliceHeight = bottom - top;
         if(sliceWidth > 0 && sliceHeight > 0) {
@@ -547,7 +547,7 @@ function drawZoneBar(ctx, percentageInZone, zones, x, y, spec) {
                 const ink = ctx.measureText(label);
                 const labelY = top
                     + (sliceHeight + ink.actualBoundingBoxAscent - ink.actualBoundingBoxDescent) / 2;
-                ctx.fillStyle = spec.ink;
+                ctx.fillStyle = SPEC.ink;
                 ctx.fillText(label, left + sliceWidth / 2, labelY);
             }
         }
@@ -555,9 +555,9 @@ function drawZoneBar(ctx, percentageInZone, zones, x, y, spec) {
     }
 }
 
-function drawTriple(ctx, metric, tile, x, y, spec) {
-    const triple = spec.tripleStat;
-    const bar = spec.zoneBar;
+function drawTriple(ctx, metric, tile, x, y) {
+    const triple = SPEC.tripleStat;
+    const bar = SPEC.zoneBar;
     const centerX = x + bar.width / 2;
     const columns = [
         { key: 'min', width: triple.columnWidth.min, size: triple.minSize, caption: 'min' },
@@ -568,20 +568,20 @@ function drawTriple(ctx, metric, tile, x, y, spec) {
         + triple.columnGap * 2;
     const baseline = y + triple.labelHeight + triple.valueHeight;
 
-    ctx.fillStyle = spec.ink;
+    ctx.fillStyle = SPEC.ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `400 ${triple.labelSize}px ${spec.font}`;
+    ctx.font = `400 ${triple.labelSize}px ${SPEC.font}`;
     ctx.fillText(tile.label.toUpperCase(), centerX, y + triple.labelHeight / 2);
 
     let columnX = centerX - valuesWidth / 2;
     for(let i = 0; i < columns.length; i++) {
         const column = columns[i];
         ctx.textBaseline = 'alphabetic';
-        ctx.font = `700 ${column.size}px ${spec.font}`;
+        ctx.font = `700 ${column.size}px ${SPEC.font}`;
         ctx.fillText(`${Math.round(metric[column.key])}`, columnX + column.width / 2, baseline);
         ctx.textBaseline = 'middle';
-        ctx.font = `400 ${triple.captionSize}px ${spec.font}`;
+        ctx.font = `400 ${triple.captionSize}px ${SPEC.font}`;
         ctx.fillText(
             column.caption,
             columnX + column.width / 2,
@@ -591,46 +591,45 @@ function drawTriple(ctx, metric, tile, x, y, spec) {
     }
 
     const barTop = baseline + triple.captionGap + triple.captionHeight + triple.zoneGap;
-    drawZoneBar(ctx, metric.percentageInZone, metricZones(tile.key), x, barTop, spec);
+    drawZoneBar(ctx, metric.percentageInZone, metricZones(tile.key), x, barTop);
 }
 
 function drawSection(ctx, card) {
-    const box = sectionStatsBox(card);
-    const spec = card.layout;
-    const single = spec.singleStat;
+    const box = sectionStatsBox(card.stats);
+    const single = SPEC.singleStat;
     const centerX = box.left + box.width / 2;
     const clock = formatTime({
         value: Math.round(card.stats.duration),
         format: 'hh:mm:ss',
     });
 
-    ctx.fillStyle = spec.ink;
+    ctx.fillStyle = SPEC.ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `400 ${single.labelSize}px ${spec.font}`;
+    ctx.font = `400 ${single.labelSize}px ${SPEC.font}`;
     ctx.fillText('DURATION', centerX, box.top + single.labelHeight / 2);
-    ctx.font = `700 ${single.valueSize}px ${spec.font}`;
+    ctx.font = `700 ${single.valueSize}px ${SPEC.font}`;
     ctx.fillText(
         clock,
         centerX,
         box.top + single.labelHeight + single.labelGap + single.valueHeight / 2,
     );
 
-    const tiles = spec.tiles;
+    const tiles = SPEC.tiles;
     let shown = 0;
     for(let i = 0; i < tiles.length; i++) {
         const tile = tiles[i];
         const metric = card.stats[tile.key];
         if(!exists(metric) || !(metric.count > 0)) continue;
-        const x = box.left + shown * (spec.zoneBar.width + spec.sectionStats.columnGap);
-        drawTriple(ctx, metric, tile, x, box.rowTop, spec);
+        const x = box.left + shown * (SPEC.zoneBar.width + SPEC.sectionStats.columnGap);
+        drawTriple(ctx, metric, tile, x, box.rowTop);
         shown = shown + 1;
     }
 }
 
 function drawWorkoutCard(ctx, card) {
-    const top = card.frame.plot;
-    const bottom = card.frame.workoutPlot;
+    const top = CARD.plot;
+    const bottom = CARD.workoutPlot;
 
     ctx.save();
     ctx.beginPath();
@@ -640,7 +639,7 @@ function drawWorkoutCard(ctx, card) {
     drawWorkout(ctx, card);
     ctx.restore();
 
-    ctx.strokeStyle = card.layout.charts.divider;
+    ctx.strokeStyle = SPEC.charts.divider;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(top.x, bottom.y + 0.5);
@@ -652,20 +651,21 @@ function drawWorkoutCard(ctx, card) {
 
 // Draws the photo in layout pixels. The caller has already scaled the
 // context, so this 1024-wide draw covers the larger bitmap.
-function drawBackground(ctx, image, frame) {
+function drawBackground(ctx, image) {
     const sw = image.naturalWidth || image.width;
     const sh = image.naturalHeight || image.height;
-    const scale = Math.max(frame.width / sw, frame.height / sh);
+    const scale = Math.max(CARD.width / sw, CARD.height / sh);
     const dw = sw * scale;
     const dh = sh * scale;
-    const dx = (frame.width - dw) / 2;
-    const dy = (frame.height - dh) / 2;
+    const dx = (CARD.width - dw) / 2;
+    const dy = (CARD.height - dh) / 2;
     ctx.drawImage(image, dx, dy, dw, dh);
 }
 
 // The page already loads Rubik. Ask for the size the bitmap will actually
 // paint. A 12px layout size at exportScale 2 is 24 bitmap pixels.
-function loadType(scale) {
+function loadType() {
+    const scale = SPEC.exportScale;
     if(!document.fonts || !document.fonts.load) return Promise.resolve();
     const faces = [
         [400, 12],
@@ -702,12 +702,11 @@ async function loadBackground() {
 
 async function renderWorkoutCard(card) {
     const background = await loadBackground();
-    const scale = card.layout.exportScale;
-    await loadType(scale);
-    const frame = card.frame;
+    const scale = SPEC.exportScale;
+    await loadType();
     const canvas = document.createElement('canvas');
-    canvas.width = frame.width * scale;
-    canvas.height = frame.height * scale;
+    canvas.width = CARD.width * scale;
+    canvas.height = CARD.height * scale;
     const ctx = canvas.getContext('2d');
     if(!ctx) throw new Error('This browser cannot draw the workout image.');
 
@@ -715,7 +714,7 @@ async function renderWorkoutCard(card) {
     // The photo is stretched onto the larger bitmap. Smoothing stays on so
     // that stretch does not turn the photo into blocks.
     ctx.imageSmoothingEnabled = true;
-    drawBackground(ctx, background, frame);
+    drawBackground(ctx, background);
     drawWorkoutCard(ctx, card);
     return canvas;
 }
@@ -734,7 +733,7 @@ function canvasToJpeg(canvas, quality) {
 
 async function renderWorkoutCardJpeg(card) {
     const canvas = await renderWorkoutCard(card);
-    return canvasToJpeg(canvas, card.layout.imageQuality);
+    return canvasToJpeg(canvas, SPEC.imageQuality);
 }
 
 export {
@@ -743,7 +742,6 @@ export {
     cardFromMessages,
     chartWindow,
     drawWorkoutCard,
-    layout,
     renderWorkoutCard,
     renderWorkoutCardJpeg,
     sectionStatsBox,
