@@ -19,8 +19,6 @@ const resources = [
 
     'activity/enums.js',
     'activity/workout-card.js',
-    'activity/workout-card-canvas.js',
-    'activity/stats.js',
 
     'ant/ant.js',
     'ant/channel.js',
@@ -127,6 +125,7 @@ const resources = [
     'models/enums.js',
     'models/intervals.js',
     'models/models.js',
+    'models/stats.js',
     'models/strava.js',
     'models/training-peaks.js',
 

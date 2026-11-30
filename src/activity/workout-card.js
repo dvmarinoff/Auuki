@@ -1,29 +1,35 @@
 //
 // Workout card
 //
-// Maps a decoded FIT activity into the numbers and the two charts for the
-// social media uploadable (Strava).
+// Places the stats object and the planned workout on the upload picture.
+// The numbers are already on the stats object. This file only decides
+// where the sections sit, and draws them.
 //
-// The top chart is the recorded power, heart rate, SmO2, and THb.
-// The bottom chart is the planned workout, the same interval bars as the
-// graph under #graph-workout. Both charts share one clock.
+// Zone cuts and colors come from models.trainingZones when a bar is drawn.
+// Reading them while this file is loading would run before models.js has
+// finished starting, because models.js imports this file.
 
-import { equals, formatDate, isNumber } from '../functions.js';
+import { equals, exists, isArray, isNumber } from '../functions.js';
 import { formatTime } from '../utils.js';
-import { activityStats } from './stats.js';
-
-const BUCKETS = 1200;
-
-// A cooldown shorter than this is left off the picture.
-// A cooldown this long or longer stays, and the workout bars narrow
-// so the longer ride still fits the width.
-const COOLDOWN_KEEP_SECONDS = 10 * 60;
+import { appColors } from '../models/enums.js';
+import { models } from '../models/models.js';
 
 // Edit this object to move the picture.
 // The two charts stack on the bottom of the card.
 // section-stats is the duration and the zone blocks above those charts.
-const layout = {
+const SPEC = Object.freeze({
     card: { width: 1024, height: 683 },
+    // Passed to canvas.toBlob. 1 keeps the most detail and makes the largest file.
+    imageQuality: 0.80, // 0.92,
+    // Bitmap pixels per layout pixel. 2 writes a 2048×1366 JPEG.
+    // The layout numbers stay in 1024×683 space.
+    exportScale: 2, // 1.0
+    // A cooldown shorter than this is left off the picture.
+    // A cooldown this long or longer stays, and the workout bars narrow
+    // so the longer ride still fits the width.
+    cooldownKeepSeconds: 10 * 60,
+    ink: appColors.get('white'),
+    font: 'Rubik',
     charts: {
         // Left edge of both charts. 0 is the left edge of the card.
         x: 0,
@@ -34,7 +40,47 @@ const layout = {
         bottom: 0,
         // Pixels between the metric chart and the workout chart. 0 means they touch.
         gap: 0,
+        lineWidth: 3,
+        // A single sample has no neighbor. The pen still draws this many pixels,
+        // so that one reading is visible.
+        loneMark: 2,
+        divider: appColors.get('divider'),
     },
+    // Each line reads one FIT field. The vertical scale uses the min and max
+    // already stored on the matching stats metric, plus the padding here.
+    // headroom lifts the top of the power chart. pad adds space above and below.
+    // fixedMin/fixedMax pin the chart, which is what SmO2 uses (0 to 100).
+    lines: [
+        {
+            key: 'power',
+            field: 'power',
+            color: appColors.get('zone-yellow'),
+            floor: 0,
+            headroom: 1.08,
+            minTop: 100,
+        },
+        {
+            key: 'heartRate',
+            field: 'heart_rate',
+            color: appColors.get('zone-red'),
+            floor: 0,
+            pad: 0.08,
+        },
+        {
+            key: 'smo2',
+            field: 'saturated_hemoglobin_percent',
+            color: appColors.get('zone-green'),
+            fixedMin: 0,
+            fixedMax: 100,
+        },
+        {
+            key: 'thb',
+            field: 'total_hemoglobin_conc',
+            color: appColors.get('zone-orange'),
+            floor: 0,
+            pad: 0.08,
+        },
+    ],
     sectionStats: {
         // Used when y is 'above-charts': the gap between the bottom of this
         // block and the top of the metric chart.
@@ -76,13 +122,32 @@ const layout = {
         // A slice smaller than this shows the color and hides the number.
         hideLabelBelow: 2,
     },
-};
+    // A target below relativeBelow is a fraction of FTP, same rule as
+    // FTP.toAbsolute. Bar height is that watt target divided by the
+    // recorded peak, stats.power.max, then multiplied by heightScale.
+    // A very short bar is raised to minHeight so an easy step stays visible.
+    workout: {
+        relativeBelow: 9,
+        heightScale: 0.84, // 0.90, 1.0
+        shortBelow: 0.10,
+        minHeight: 0.14,
+    },
+    // Tiles are drawn only when that metric's count is above 0.
+    // THb is a line on the chart. It has no tile.
+    tiles: [
+        { key: 'power', label: 'power' },
+        { key: 'heartRate', label: 'heart rate' },
+        { key: 'smo2', label: 'smo2' },
+    ],
+});
 
-function singleStatHeight(spec = layout.singleStat) {
+// const COOLDOWN_KEEP_SECONDS = layout.cooldownKeepSeconds;
+
+function singleStatHeight(spec) {
     return spec.labelHeight + spec.labelGap + spec.valueHeight;
 }
 
-function tripleStatHeight(spec = layout.tripleStat, zone = layout.zoneBar) {
+function tripleStatHeight(spec, zone) {
     return spec.labelHeight
         + spec.valueHeight
         + spec.captionGap
@@ -91,21 +156,21 @@ function tripleStatHeight(spec = layout.tripleStat, zone = layout.zoneBar) {
         + zone.height;
 }
 
-// Turns the layout object into the pixel boxes the canvas paints.
-function frames(spec = layout) {
-    const cardWidth = spec.card.width;
-    const cardHeight = spec.card.height;
-    const chartWidth = spec.charts.width ?? cardWidth;
-    const chartHeight = spec.charts.height;
+function frames() {
+    const cardWidth = SPEC.card.width;
+    const cardHeight = SPEC.card.height;
+    let chartWidth = SPEC.charts.width;
+    if(equals(chartWidth, null)) chartWidth = cardWidth;
+    const chartHeight = SPEC.charts.height;
     const workoutPlot = {
-        x: spec.charts.x,
-        y: cardHeight - spec.charts.bottom - chartHeight,
+        x: SPEC.charts.x,
+        y: cardHeight - SPEC.charts.bottom - chartHeight,
         width: chartWidth,
         height: chartHeight,
     };
     const plot = {
-        x: spec.charts.x,
-        y: workoutPlot.y - spec.charts.gap - chartHeight,
+        x: SPEC.charts.x,
+        y: workoutPlot.y - SPEC.charts.gap - chartHeight,
         width: chartWidth,
         height: chartHeight,
     };
@@ -117,561 +182,570 @@ function frames(spec = layout) {
     };
 }
 
-const CARD = frames(layout);
+const CARD = frames();
 
-function metricsOnCard(stats) {
-    const list = [];
-    if(stats?.power) list.push(stats.power);
-    if(stats?.heartRate) list.push(stats.heartRate);
-    if(stats?.smo2) list.push(stats.smo2);
-    return list;
+function tileCount(stats, tiles) {
+    if(!exists(stats)) return 0;
+    let count = 0;
+    for(let i = 0; i < tiles.length; i++) {
+        const metric = stats[tiles[i].key];
+        if(exists(metric) && metric.count > 0) count = count + 1;
+    }
+    return count;
 }
 
-// Where the whole section-stats block sits, for the metrics this ride has.
 function sectionStatsBox(card) {
     const spec = card.layout.sectionStats;
-    const count = metricsOnCard(card.stats).length;
-    const groupWidth = equals(count, 0)
-        ? 0
-        : count * card.layout.zoneBar.width + (count - 1) * spec.columnGap;
-    const height = equals(count, 0)
-        ? singleStatHeight(card.layout.singleStat)
-        : singleStatHeight(card.layout.singleStat) + spec.rowGap + tripleStatHeight(card.layout.tripleStat, card.layout.zoneBar);
-    const left = isNumber(spec.x)
-        ? spec.x
-        : (card.width - groupWidth) / 2;
-    const top = isNumber(spec.y)
-        ? spec.y
-        : card.plot.y - spec.aboveCharts - height;
+    const zone = card.layout.zoneBar;
+    const count = tileCount(card.stats, card.layout.tiles);
+    let groupWidth = 0;
+    if(count > 0) {
+        groupWidth = count * zone.width + (count - 1) * spec.columnGap;
+    }
+    let height = singleStatHeight(card.layout.singleStat);
+    if(count > 0) {
+        height = height + spec.rowGap + tripleStatHeight(card.layout.tripleStat, zone);
+    }
+    let left = (card.frame.width - groupWidth) / 2;
+    if(isNumber(spec.x)) left = spec.x;
+    let top = card.frame.plot.y - spec.aboveCharts - height;
+    if(isNumber(spec.y)) top = spec.y;
     const rowTop = top + singleStatHeight(card.layout.singleStat) + spec.rowGap;
     return { left, top, width: groupWidth, height, count, rowTop };
 }
 
-// The number printed inside a zone slice. Empty when the slice is under the cutoff.
-function zoneLabel(percent, hideBelow = layout.zoneBar.hideLabelBelow) {
-    if(!isNumber(percent) || !Number.isFinite(percent) || percent < hideBelow) return '';
+// One layout pixel covers exportScale bitmap pixels. Rounding here parks an
+// edge on a whole bitmap dot after the canvas transform.
+function deviceEdge(layoutPixel, scale) {
+    return Math.round(layoutPixel * scale) / scale;
+}
+
+function zoneLabel(percent, hideBelow = SPEC.zoneBar.hideLabelBelow) {
+    if(percent < hideBelow) return '';
     return `${Math.round(percent)}`;
 }
 
-// Same zone colors as the bars in the on-screen workout graph.
-const ZONE_COLOR = {
-    one: '#636468',
-    two: '#328AFF',
-    three: '#44A5AB',
-    four: '#57C057',
-    five: '#F8C73A',
-    six: '#FF663A',
-    seven: '#FE340B',
-};
-
-// Same cut points as models.ftp. A target of 1 means FTP.
-const ZONE_PERCENT = {
-    one: 0.54,
-    two: 0.75,
-    three: 0.87,
-    four: 0.94,
-    five: 1.05,
-    six: 1.20,
-};
-
-function isFiniteNumber(value) {
-    return typeof value === 'number' && Number.isFinite(value);
-}
-
-function powerSample(value) {
-    return isFiniteNumber(value) && value > 0 && value < 3000;
-}
-
-function heartSample(value) {
-    return isFiniteNumber(value) && value >= 30 && value <= 220;
-}
-
-function smo2Sample(value) {
-    return isFiniteNumber(value) && value > 0 && value <= 100;
-}
-
-function thbSample(value) {
-    return isFiniteNumber(value) && value > 0 && value <= 40;
-}
-
-function isDataMessage(message) {
-    if(!message || !message.fields || Array.isArray(message.fields)) return false;
-    if(message.type && message.type !== 'data') return false;
-    return true;
-}
-
-function isChartRecord(fields) {
-    return isFiniteNumber(fields.timestamp) && fields.time === undefined;
-}
-
-// Keep one value per second. A missing sample stays a hole so the line breaks
-// instead of dropping to zero.
-function collect(records, read, accept) {
-    const samples = [];
-    let sum = 0;
-    let count = 0;
-    let min = Infinity;
-    let max = -Infinity;
-
-    for(let i = 0; i < records.length; i++) {
-        const value = read(records[i]);
-        if(!accept(value)) {
-            samples.push(null);
-            continue;
-        }
-        samples.push(value);
-        sum += value;
-        count += 1;
-        if(value < min) min = value;
-        if(value > max) max = value;
-    }
-
-    if(count === 0) return null;
-    return { samples, avg: sum / count, min, max, count };
-}
-
-function bucketValues(values, bucketCount = BUCKETS) {
-    if(!values || values.length === 0) return [];
-    const count = Math.max(1, Math.min(bucketCount, values.length));
-    const buckets = [];
-
-    for(let i = 0; i < count; i++) {
-        const start = Math.floor(i * values.length / count);
-        const end = Math.max(start + 1, Math.floor((i + 1) * values.length / count));
-        let sum = 0;
-        let n = 0;
-        for(let j = start; j < end; j++) {
-            const value = values[j];
-            if(!isFiniteNumber(value)) continue;
-            sum += value;
-            n += 1;
-        }
-        buckets.push(n ? sum / n : null);
-    }
-
-    return buckets;
-}
-
-function paddedScale(buckets, floor = null, ceil = null) {
-    let min = Infinity;
-    let max = -Infinity;
-    for(let i = 0; i < buckets.length; i++) {
-        const value = buckets[i];
-        if(!isFiniteNumber(value)) continue;
-        if(value < min) min = value;
-        if(value > max) max = value;
-    }
-    if(!isFiniteNumber(min)) return { min: 0, max: 1 };
-
-    if((max - min) < 1) {
-        min -= 1;
-        max += 1;
-    } else {
-        const pad = (max - min) * 0.08;
-        min -= pad;
-        max += pad;
-    }
-    if(floor !== null && min < floor) min = floor;
-    if(ceil !== null && max > ceil) max = ceil;
-    if(max <= min) max = min + 1;
-    return { min, max };
-}
-
-function powerScale(buckets) {
-    let max = 0;
-    for(let i = 0; i < buckets.length; i++) {
-        const value = buckets[i];
-        if(isFiniteNumber(value) && value > max) max = value;
-    }
-    max = Math.max(100, max * 1.08);
-    return { min: 0, max };
-}
-
-function seriesFrom(collected, scale, buckets) {
-    return {
-        avg: collected.avg,
-        min: collected.min,
-        max: collected.max,
-        buckets,
-        scale,
-    };
-}
-
-// Place each sample on the activity clock, then average the samples that
-// fall in each slice of the shared window. A slice with no sample stays empty.
-function samplesOnClock(records, activitySeconds, read, accept) {
-    const n = records.length;
-    const samples = [];
-    const span = activitySeconds > 0 ? activitySeconds : 0;
-
-    for(let i = 0; i < n; i++) {
-        const t = n === 1 ? 0 : (i / (n - 1)) * span;
-        const value = read(records[i]);
-        samples.push({ t, v: accept(value) ? value : null });
-    }
-
-    return samples;
-}
-
-function bucketByTime(samples, windowSeconds, bucketCount = BUCKETS) {
-    if(!(windowSeconds > 0)) return [];
-    const count = Math.max(1, Math.min(bucketCount, Math.ceil(windowSeconds)));
-    const sums = new Array(count).fill(0);
-    const ns = new Array(count).fill(0);
-
-    for(let i = 0; i < samples.length; i++) {
-        const sample = samples[i];
-        if(!isFiniteNumber(sample.v)) continue;
-        if(sample.t < 0 || sample.t > windowSeconds + 0.001) continue;
-        let index = Math.floor((sample.t / windowSeconds) * count);
-        if(index >= count) index = count - 1;
-        if(index < 0) index = 0;
-        sums[index] += sample.v;
-        ns[index] += 1;
-    }
-
-    const buckets = [];
-    for(let i = 0; i < count; i++) {
-        buckets.push(ns[i] ? sums[i] / ns[i] : null);
-    }
-    return buckets;
-}
-
-// activitySeconds and workoutSeconds are both in seconds.
-// Returns the shared clock the two charts use.
 function chartWindow(activitySeconds, workoutSeconds) {
-    const activity = activitySeconds > 0 ? activitySeconds : 0;
-    const workout = workoutSeconds > 0 ? workoutSeconds : 0;
+    let activity = 0;
+    if(activitySeconds > 0) activity = activitySeconds;
+    let workout = 0;
+    if(workoutSeconds > 0) workout = workoutSeconds;
 
-    if(workout === 0) {
+    if(equals(workout, 0)) {
         return { seconds: activity, mode: 'activity' };
     }
 
     const extra = activity - workout;
-    if(extra >= COOLDOWN_KEEP_SECONDS) {
+    if(extra >= SPEC.cooldownKeepSeconds) {
         return { seconds: activity, mode: 'compress' };
     }
-
-    return { seconds: workout, mode: extra > 0 ? 'crop' : 'workout' };
-}
-
-function zoneName(relative) {
-    if(!isFiniteNumber(relative)) return 'one';
-    if(relative < ZONE_PERCENT.one) return 'one';
-    if(relative < ZONE_PERCENT.two) return 'two';
-    if(relative < ZONE_PERCENT.three) return 'three';
-    if(relative < ZONE_PERCENT.four) return 'four';
-    if(relative < ZONE_PERCENT.five) return 'five';
-    if(relative < ZONE_PERCENT.six) return 'six';
-    return 'seven';
-}
-
-// A target below 9 is a fraction of FTP, the same rule as models.ftp.toAbsolute.
-function shownPower(power, ftp) {
-    if(!isFiniteNumber(power)) return { value: 0, relative: 0 };
-    if(power < 9) {
-        const relative = power;
-        const value = positive(ftp)
-            ? Math.round((Math.round(power * 100) / 100) * ftp)
-            : power;
-        return { value, relative };
+    if(extra > 0) {
+        return { seconds: workout, mode: 'crop' };
     }
+    return { seconds: workout, mode: 'workout' };
+}
+
+// stats: the object returned by activityStats.from.
+// workout: the planned intervals, or null when this ride has no plan.
+function cardFromMessages(stats, workout) {
+    let workoutSeconds = 0;
+    if(exists(workout) && workout.duration > 0) workoutSeconds = workout.duration;
     return {
-        value: power,
-        relative: positive(ftp) ? power / ftp : null,
+        stats,
+        workout,
+        window: chartWindow(stats.duration, workoutSeconds),
+        SPEC,
+        frame: CARD,
     };
 }
 
-function intervalDuration(interval) {
-    if(isFiniteNumber(interval?.duration) && interval.duration > 0) {
-        return interval.duration;
-    }
-    const steps = Array.isArray(interval?.steps) ? interval.steps : [];
-    let total = 0;
-    for(let i = 0; i < steps.length; i++) {
-        if(isFiniteNumber(steps[i]?.duration) && steps[i].duration > 0) {
-            total += steps[i].duration;
-        }
-    }
-    return total;
-}
-
-function workoutSecondsOf(workout) {
-    const intervals = workout?.intervals;
-    if(!Array.isArray(intervals)) return 0;
-    let total = 0;
-    for(let i = 0; i < intervals.length; i++) {
-        total += intervalDuration(intervals[i]);
-    }
-    return total;
-}
-
-function powerMaxFor(intervals, ftp) {
-    let highest = positive(ftp) ? ftp * 1.6 : 0;
-    for(let i = 0; i < intervals.length; i++) {
-        const steps = Array.isArray(intervals[i].steps) ? intervals[i].steps : [];
-        for(let j = 0; j < steps.length; j++) {
-            const shown = shownPower(steps[j]?.power, ftp);
-            if(shown.value > highest) highest = shown.value;
-        }
-    }
-    return highest > 0 ? highest : 1;
-}
-
-// The on-screen graph keeps short bars visible, so a very easy step
-// is still 14% of the chart instead of a hairline.
-function barHeight(power, powerMax) {
-    const ratio = powerMax > 0 ? (power / powerMax) * 0.90 : 0;
-    if(ratio < 0.10) return 0.14;
-    return ratio;
-}
-
-function workoutBars(workout, windowSeconds, ftp) {
-    const intervals = Array.isArray(workout?.intervals) ? workout.intervals : [];
-    if(intervals.length === 0 || !(windowSeconds > 0)) return [];
-
-    const powerMax = powerMaxFor(intervals, ftp);
-    const bars = [];
-    let cursor = 0;
-
-    for(let i = 0; i < intervals.length; i++) {
-        const interval = intervals[i];
-        const planned = intervalDuration(interval);
-        const steps = Array.isArray(interval.steps) && interval.steps.length > 0
-            ? interval.steps
-            : [{ duration: planned, power: 0 }];
-        const share = steps.length > 0 ? planned / steps.length : 0;
-
-        for(let j = 0; j < steps.length; j++) {
-            const step = steps[j];
-            const duration = isFiniteNumber(step?.duration) && step.duration > 0
-                ? step.duration
-                : share;
-            const t0 = cursor;
-            const t1 = cursor + duration;
-            cursor = t1;
-            if(t0 >= windowSeconds) continue;
-
-            const end = Math.min(t1, windowSeconds);
-            const shown = shownPower(step?.power, ftp);
-            const zone = zoneName(shown.relative);
-            bars.push({
-                x0: t0 / windowSeconds,
-                x1: end / windowSeconds,
-                h: barHeight(shown.value, powerMax),
-                color: ZONE_COLOR[zone],
-            });
-        }
-    }
-
-    return bars;
-}
-
-// Keep only the durations and power targets. The picture reads this later,
-// because the saved FIT file does not contain the planned intervals.
+// The saved activity stores this slim plan. The FIT file does not contain
+// the interval targets, so the picture reads them from the activity record.
 function workoutSnapshot(workout) {
-    const intervals = workout?.intervals;
-    if(!Array.isArray(intervals) || intervals.length === 0) return null;
+    if(!exists(workout) || !isArray(workout.intervals) || equals(workout.intervals.length, 0)) {
+        return null;
+    }
 
     const slim = [];
-    for(let i = 0; i < intervals.length; i++) {
-        const interval = intervals[i];
-        const stepsIn = Array.isArray(interval?.steps) ? interval.steps : [];
+    let duration = 0;
+    for(let i = 0; i < workout.intervals.length; i++) {
+        const interval = workout.intervals[i];
+        let stepsIn = [];
+        if(isArray(interval.steps)) stepsIn = interval.steps;
         const steps = [];
+        let stepDuration = 0;
         for(let j = 0; j < stepsIn.length; j++) {
             const step = stepsIn[j];
-            steps.push({
-                duration: isFiniteNumber(step?.duration) ? step.duration : 0,
-                power: isFiniteNumber(step?.power) ? step.power : 0,
-            });
+            let stepSeconds = 0;
+            if(step.duration > 0) stepSeconds = step.duration;
+            let power = 0;
+            if(exists(step.power)) power = step.power;
+            steps.push({ duration: stepSeconds, power });
+            stepDuration = stepDuration + stepSeconds;
         }
-        slim.push({
-            duration: isFiniteNumber(interval?.duration) ? interval.duration : 0,
-            steps,
-        });
+        let intervalSeconds = stepDuration;
+        if(interval.duration > 0) intervalSeconds = interval.duration;
+        duration = duration + intervalSeconds;
+        slim.push({ duration: intervalSeconds, steps });
     }
-
-    let duration = 0;
-    for(let i = 0; i < slim.length; i++) duration += intervalDuration(slim[i]);
     return { duration, intervals: slim };
 }
 
-function positive(value) {
-    return isFiniteNumber(value) && value > 0;
-}
-
-function sessionNumber(sessionValue, computed) {
-    if(positive(sessionValue)) return sessionValue;
-    return computed;
-}
-
-function durationSeconds(records, session, summary) {
-    if(isFiniteNumber(summary.duration) && summary.duration >= 0) {
-        return summary.duration;
+function rangeFor(spec, metric) {
+    if(exists(spec.fixedMin)) {
+        return { min: spec.fixedMin, max: spec.fixedMax };
     }
-    if(positive(session?.total_timer_time) || session?.total_timer_time === 0) {
-        return session.total_timer_time;
+    if(exists(spec.headroom)) {
+        let top = metric.max * spec.headroom;
+        if(top < spec.minTop) top = spec.minTop;
+        return { min: spec.floor, max: top };
     }
-    if(records.length >= 2) {
-        const firstTime = records[0].timestamp;
-        const lastTime = records[records.length - 1].timestamp;
-        return Math.max(0, (lastTime - firstTime) / 1000);
+    let lo = metric.min;
+    let hi = metric.max;
+    const spread = hi - lo;
+    if(spread < 1) {
+        lo = lo - 1;
+        hi = hi + 1;
+    } else {
+        const pad = spread * spec.pad;
+        lo = lo - pad;
+        hi = hi + pad;
     }
-    return 0;
+    if(lo < spec.floor) lo = spec.floor;
+    if(hi <= lo) hi = lo + 1;
+    return { min: lo, max: hi };
 }
 
-function dateLabel(timestamp) {
-    if(!isFiniteNumber(timestamp)) return '';
-    return formatDate({ date: new Date(timestamp), separator: '/' });
-}
+function drawLines(ctx, card) {
+    const stats = card.stats;
+    if(!isArray(stats.records)) return;
+    const windowSeconds = card.window.seconds;
+    if(!(windowSeconds > 0)) return;
 
-function whole(value) {
-    return `${Math.round(value)}`;
-}
+    const plot = card.frame.plot;
+    const specs = card.layout.lines;
+    const charts = card.layout.charts;
+    const pens = [];
+    const plotBottom = plot.y + plot.height;
+    let mark = charts.lineWidth;
+    if(mark < charts.loneMark) mark = charts.loneMark;
 
-function places(value, digits) {
-    return Number(value).toFixed(digits);
-}
+    for(let k = 0; k < specs.length; k++) {
+        const metric = stats[specs[k].key];
+        if(!exists(metric) || !(metric.count > 0)) continue;
+        const scale = rangeFor(specs[k], metric);
+        let span = scale.max - scale.min;
+        if(!(span > 0)) span = 1;
+        pens.push({
+            path: new Path2D(),
+            field: specs[k].field,
+            color: specs[k].color,
+            max: metric.max,
+            min: scale.min,
+            span,
+            drawing: false,
+            hasLone: false,
+            loneX: 0,
+            loneY: 0,
+        });
+    }
+    if(equals(pens.length, 0)) return;
 
-function timedSeries(records, activitySeconds, windowSeconds, read, accept, scaleFor) {
-    const collected = collect(records, read, accept);
-    if(!collected) return null;
-    const samples = samplesOnClock(records, activitySeconds, read, accept);
-    const buckets = bucketByTime(samples, windowSeconds);
-    return seriesFrom(collected, scaleFor(buckets), buckets);
-}
+    const records = stats.records;
+    const recordsLength = records.length;
+    const span = stats.duration;
+    const xScale = plot.width / windowSeconds;
+    const pensLength = pens.length;
 
-// messages: decoded FIT messages ({ type, name, fields }).
-// summary: the label stored next to the file (name, timestamp, duration).
-// workout: the planned intervals, or null when this ride has no plan.
-// The FTP number is used only to size and color the plan. It is not returned.
-function cardFromMessages(messages, summary = {}, workout = null) {
-    const list = Array.isArray(messages) ? messages : [];
-    const records = [];
-    let session = null;
+    for(let i = 0; i < recordsLength; i++) {
+        let t = 0;
+        if(recordsLength > 1) t = (i / (recordsLength - 1)) * span;
+        // Records are placed in order, so the rest of the list is past the window.
+        if(t > windowSeconds) break;
 
-    for(let i = 0; i < list.length; i++) {
-        const message = list[i];
-        if(!isDataMessage(message)) continue;
-        if(message.name === 'session') session = message.fields;
-        if(message.name === 'record' && isChartRecord(message.fields)) {
-            records.push(message.fields);
+        const x = plot.x + t * xScale;
+        const record = records[i];
+        let fields = null;
+        if(exists(record)) fields = record.fields;
+        let rowHasSample = false;
+        if(exists(fields) && !exists(fields.time)) rowHasSample = true;
+
+        for(let k = 0; k < pensLength; k++) {
+            const pen = pens[k];
+            let value = 0;
+            if(rowHasSample) {
+                const raw = fields[pen.field];
+                // A sample above the stats max was left out of the totals.
+                if(raw > 0 && !(raw > pen.max)) value = raw;
+            }
+            if(equals(value, 0)) {
+                if(pen.hasLone) pen.path.lineTo(pen.loneX + mark, pen.loneY);
+                pen.drawing = false;
+                pen.hasLone = false;
+                continue;
+            }
+            const y = plotBottom - ((value - pen.min) / pen.span) * plot.height;
+            if(!pen.drawing) {
+                pen.path.moveTo(x, y);
+                pen.drawing = true;
+                pen.hasLone = true;
+                pen.loneX = x;
+                pen.loneY = y;
+            } else {
+                pen.path.lineTo(x, y);
+                pen.hasLone = false;
+            }
         }
     }
 
-    const activitySeconds = durationSeconds(records, session, summary);
-    const planSeconds = workoutSecondsOf(workout);
-    const window = chartWindow(activitySeconds, planSeconds);
-    const ftp = positive(session?.threshold_power) ? session.threshold_power : null;
-    const series = {};
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = charts.lineWidth;
+    for(let k = 0; k < pensLength; k++) {
+        const pen = pens[k];
+        if(pen.hasLone) pen.path.lineTo(pen.loneX + mark, pen.loneY);
+        ctx.strokeStyle = pen.color;
+        ctx.stroke(pen.path);
+    }
+    ctx.restore();
+}
 
-    const power = timedSeries(
-        records, activitySeconds, window.seconds,
-        (r) => r.power, powerSample, powerScale
-    );
-    const heart = timedSeries(
-        records, activitySeconds, window.seconds,
-        (r) => r.heart_rate, heartSample,
-        (buckets) => paddedScale(buckets, 0, null)
-    );
-    const smo2 = timedSeries(
-        records, activitySeconds, window.seconds,
-        (r) => r.saturated_hemoglobin_percent, smo2Sample,
-        (buckets) => paddedScale(buckets, 0, 100)
-    );
-    const thb = timedSeries(
-        records, activitySeconds, window.seconds,
-        (r) => r.total_hemoglobin_conc, thbSample,
-        (buckets) => paddedScale(buckets, 0, null)
-    );
+function shownPower(power, ftp, spec) {
+    if(power < spec.relativeBelow) {
+        let value = power;
+        if(ftp > 0) {
+            value = Math.round((Math.round(power * 100) / 100) * ftp);
+        }
+        return value;
+    }
+    return power;
+}
 
-    if(power) series.power = power;
-    if(heart) series.heartRate = heart;
-    if(smo2) series.smo2 = smo2;
-    if(thb) series.thb = thb;
+function barHeight(power, powerMax, spec) {
+    const ratio = (power / powerMax) * spec.heightScale;
+    if(ratio < spec.shortBelow) return spec.minHeight;
+    if(ratio > 1) return 1;
+    return ratio;
+}
 
-    const tiles = [
-        { label: 'Duration', value: formatTime({
-            value: Math.round(durationSeconds(records, session, summary)),
-            format: 'hh:mm:ss',
-        }) },
+function drawWorkout(ctx, card) {
+    const workout = card.workout;
+    if(!exists(workout) || !isArray(workout.intervals) || equals(workout.intervals.length, 0)) {
+        return;
+    }
+    const windowSeconds = card.window.seconds;
+    if(!(windowSeconds > 0)) return;
+
+    const plot = card.frame.workoutPlot;
+    const spec = card.layout.workout;
+    const trainingZones = models.trainingZones;
+    const powerMax = card.stats.power.max;
+    const powerBase = card.stats.powerBase;
+    const scale = card.layout.exportScale;
+    const dot = 1 / scale;
+    const bottom = deviceEdge(plot.y + plot.height, scale);
+
+    let cursor = 0;
+    const intervalsLength = workout.intervals.length;
+
+    for(let i = 0; i < intervalsLength; i++) {
+        const interval = workout.intervals[i];
+        let planned = 0;
+        if(interval.duration > 0) planned = interval.duration;
+        let steps = interval.steps;
+        if(!isArray(steps) || equals(steps.length, 0)) {
+            steps = [{ duration: planned, power: 0 }];
+        }
+        let share = 0;
+        if(planned > 0) share = planned / steps.length;
+
+        for(let j = 0; j < steps.length; j++) {
+            const step = steps[j];
+            let duration = share;
+            let power = 0;
+            if(exists(step) && step.duration > 0) duration = step.duration;
+            if(exists(step) && exists(step.power)) power = step.power;
+            const t0 = cursor;
+            cursor = cursor + duration;
+            if(!(duration > 0)) continue;
+            if(t0 >= windowSeconds) continue;
+            let end = cursor;
+            if(cursor > windowSeconds) end = windowSeconds;
+
+            const watts = shownPower(power, powerBase, spec);
+            const fraction = barHeight(watts, powerMax, spec);
+            const x0 = plot.x + (t0 / windowSeconds) * plot.width;
+            const x1 = plot.x + (end / windowSeconds) * plot.width;
+            const rawTop = plot.y + plot.height - fraction * plot.height;
+            const left = deviceEdge(x0, scale);
+            const right = deviceEdge(x1, scale);
+            let barWidth = right - left;
+            let barHeightPx = bottom - deviceEdge(rawTop, scale);
+            if(!(barWidth > 0)) barWidth = dot;
+            if(!(barHeightPx > 0)) barHeightPx = dot;
+            ctx.fillStyle = trainingZones.powerToZone(watts, powerBase).color;
+            ctx.fillRect(left, bottom - barHeightPx, barWidth, barHeightPx);
+        }
+    }
+}
+
+function metricZones(key) {
+    const trainingZones = models.trainingZones;
+    if(equals(key, 'power')) return trainingZones.powerZones;
+    if(equals(key, 'heartRate')) return trainingZones.heartRateZones;
+    if(equals(key, 'smo2')) return trainingZones.smo2Zones;
+    return [];
+}
+
+function drawZoneBar(ctx, percentageInZone, zones, x, y, spec) {
+    if(!exists(percentageInZone)) return;
+    // Zone zero is time below the first heart-rate zone. It is not a slice,
+    // and it is not part of the width total. The slices that remain fill the
+    // same bar width for power, heart rate, and SmO2.
+    let total = 0;
+    for(let i = 0; i < zones.length; i++) {
+        const zone = zones[i];
+        if(equals(zone.name, 'zero')) continue;
+        if(!exists(zone.color)) continue;
+        const share = percentageInZone[zone.name];
+        if(!exists(share)) continue;
+        if(!(share.exact > 0)) continue;
+        total = total + share.exact;
+    }
+    if(!(total > 0)) return;
+    const bar = spec.zoneBar;
+    const labelSize = spec.tripleStat.zoneLabelSize;
+    let cursor = x;
+    ctx.textAlign = 'center';
+    // 'middle' centers the font box. Digits sit above that line, so the
+    // label is placed from the measured ink instead.
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = `700 ${labelSize}px ${spec.font}`;
+
+    for(let i = 0; i < zones.length; i++) {
+        const zone = zones[i];
+        if(equals(zone.name, 'zero')) continue;
+        const share = percentageInZone[zone.name];
+        if(!exists(share)) continue;
+        const percent = share.exact;
+        if(!(percent > 0)) continue;
+        const width = (percent / total) * bar.width;
+        if(!exists(zone.color)) continue;
+        const scale = spec.exportScale;
+        const left = deviceEdge(cursor, scale);
+        const right = deviceEdge(cursor + width, scale);
+        const top = deviceEdge(y, scale);
+        const bottom = deviceEdge(y + bar.height, scale);
+        const sliceWidth = right - left;
+        const sliceHeight = bottom - top;
+        if(sliceWidth > 0 && sliceHeight > 0) {
+            ctx.fillStyle = zone.color;
+            ctx.fillRect(left, top, sliceWidth, sliceHeight);
+            const label = zoneLabel(percent, bar.hideLabelBelow);
+            if(!equals(label, '')) {
+                const ink = ctx.measureText(label);
+                const labelY = top
+                    + (sliceHeight + ink.actualBoundingBoxAscent - ink.actualBoundingBoxDescent) / 2;
+                ctx.fillStyle = spec.ink;
+                ctx.fillText(label, left + sliceWidth / 2, labelY);
+            }
+        }
+        cursor = cursor + width;
+    }
+}
+
+function drawTriple(ctx, metric, tile, x, y, spec) {
+    const triple = spec.tripleStat;
+    const bar = spec.zoneBar;
+    const centerX = x + bar.width / 2;
+    const columns = [
+        { key: 'min', width: triple.columnWidth.min, size: triple.minSize, caption: 'min' },
+        { key: 'avg', width: triple.columnWidth.avg, size: triple.avgSize, caption: 'avg' },
+        { key: 'max', width: triple.columnWidth.max, size: triple.maxSize, caption: 'max' },
     ];
+    const valuesWidth = triple.columnWidth.min + triple.columnWidth.avg + triple.columnWidth.max
+        + triple.columnGap * 2;
+    const baseline = y + triple.labelHeight + triple.valueHeight;
 
-    if(series.power) {
-        const avg = sessionNumber(session?.avg_power, series.power.avg);
-        const max = sessionNumber(session?.max_power, series.power.max);
-        tiles.push({ label: 'Avg Power', value: `${whole(avg)} W` });
-        tiles.push({ label: 'Max Power', value: `${whole(max)} W` });
-    }
-    if(series.heartRate) {
-        const avg = sessionNumber(session?.avg_heart_rate, series.heartRate.avg);
-        const max = sessionNumber(session?.max_heart_rate, series.heartRate.max);
-        tiles.push({ label: 'Avg HR', value: whole(avg) });
-        tiles.push({ label: 'Max HR', value: whole(max) });
-    }
-    if(series.smo2) {
-        tiles.push({ label: 'SmO2', value: `${places(series.smo2.avg, 1)}%` });
-    }
-    if(series.thb) {
-        tiles.push({ label: 'THb', value: `${places(series.thb.avg, 2)} g/dL` });
+    ctx.fillStyle = spec.ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `400 ${triple.labelSize}px ${spec.font}`;
+    ctx.fillText(tile.label.toUpperCase(), centerX, y + triple.labelHeight / 2);
+
+    let columnX = centerX - valuesWidth / 2;
+    for(let i = 0; i < columns.length; i++) {
+        const column = columns[i];
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = `700 ${column.size}px ${spec.font}`;
+        ctx.fillText(`${Math.round(metric[column.key])}`, columnX + column.width / 2, baseline);
+        ctx.textBaseline = 'middle';
+        ctx.font = `400 ${triple.captionSize}px ${spec.font}`;
+        ctx.fillText(
+            column.caption,
+            columnX + column.width / 2,
+            baseline + triple.captionGap + triple.captionHeight / 2,
+        );
+        columnX = columnX + column.width + triple.columnGap;
     }
 
-    const name = (typeof summary.name === 'string' && summary.name.trim())
-        ? summary.name.trim()
-        : 'Workout';
-
-    const stats = activityStats.read({ records, session, summary });
-
-    return {
-        name,
-        dateLabel: dateLabel(summary.timestamp),
-        tiles,
-        stats,
-        series,
-        window,
-        workoutBars: workoutBars(workout, window.seconds, ftp),
-        layout,
-        plot: CARD.plot,
-        workoutPlot: CARD.workoutPlot,
-        width: CARD.width,
-        height: CARD.height,
-    };
+    const barTop = baseline + triple.captionGap + triple.captionHeight + triple.zoneGap;
+    drawZoneBar(ctx, metric.percentageInZone, metricZones(tile.key), x, barTop, spec);
 }
 
-// Canvas y grows downward, so a bigger value is a smaller y.
-function pointsFor(buckets, scale, plot) {
-    const n = buckets.length;
-    const span = (scale.max - scale.min) || 1;
-    const points = [];
+function drawSection(ctx, card) {
+    const box = sectionStatsBox(card);
+    const spec = card.layout;
+    const single = spec.singleStat;
+    const centerX = box.left + box.width / 2;
+    const clock = formatTime({
+        value: Math.round(card.stats.duration),
+        format: 'hh:mm:ss',
+    });
 
-    for(let i = 0; i < n; i++) {
-        const value = buckets[i];
-        if(!isFiniteNumber(value)) {
-            points.push(null);
-            continue;
-        }
-        const x = n === 1
-            ? plot.x + plot.width / 2
-            : plot.x + (i / (n - 1)) * plot.width;
-        const t = (value - scale.min) / span;
-        const y = plot.y + plot.height - t * plot.height;
-        points.push({ x, y });
+    ctx.fillStyle = spec.ink;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `400 ${single.labelSize}px ${spec.font}`;
+    ctx.fillText('DURATION', centerX, box.top + single.labelHeight / 2);
+    ctx.font = `700 ${single.valueSize}px ${spec.font}`;
+    ctx.fillText(
+        clock,
+        centerX,
+        box.top + single.labelHeight + single.labelGap + single.valueHeight / 2,
+    );
+
+    const tiles = spec.tiles;
+    let shown = 0;
+    for(let i = 0; i < tiles.length; i++) {
+        const tile = tiles[i];
+        const metric = card.stats[tile.key];
+        if(!exists(metric) || !(metric.count > 0)) continue;
+        const x = box.left + shown * (spec.zoneBar.width + spec.sectionStats.columnGap);
+        drawTriple(ctx, metric, tile, x, box.rowTop, spec);
+        shown = shown + 1;
     }
+}
 
-    return points;
+function drawWorkoutCard(ctx, card) {
+    const top = card.frame.plot;
+    const bottom = card.frame.workoutPlot;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(top.x, top.y, top.width, (bottom.y + bottom.height) - top.y);
+    ctx.clip();
+    drawLines(ctx, card);
+    drawWorkout(ctx, card);
+    ctx.restore();
+
+    ctx.strokeStyle = card.layout.charts.divider;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(top.x, bottom.y + 0.5);
+    ctx.lineTo(top.x + top.width, bottom.y + 0.5);
+    ctx.stroke();
+
+    drawSection(ctx, card);
+}
+
+// Draws the photo in layout pixels. The caller has already scaled the
+// context, so this 1024-wide draw covers the larger bitmap.
+function drawBackground(ctx, image, frame) {
+    const sw = image.naturalWidth || image.width;
+    const sh = image.naturalHeight || image.height;
+    const scale = Math.max(frame.width / sw, frame.height / sh);
+    const dw = sw * scale;
+    const dh = sh * scale;
+    const dx = (frame.width - dw) / 2;
+    const dy = (frame.height - dh) / 2;
+    ctx.drawImage(image, dx, dy, dw, dh);
+}
+
+// The page already loads Rubik. Ask for the size the bitmap will actually
+// paint. A 12px layout size at exportScale 2 is 24 bitmap pixels.
+function loadType(scale) {
+    if(!document.fonts || !document.fonts.load) return Promise.resolve();
+    const faces = [
+        [400, 12],
+        [400, 10],
+        [700, 14],
+        [700, 24],
+        [700, 32],
+    ];
+    const jobs = [];
+    for(let i = 0; i < faces.length; i++) {
+        const weight = faces[i][0];
+        const size = faces[i][1] * scale;
+        jobs.push(document.fonts.load(`${weight} ${size}px Rubik`));
+    }
+    return Promise.all(jobs);
+}
+
+// The photo does not change between exports. The first successful decode
+// is kept and reused. Parcel rewrites this URL to the built file. A plain
+// path is resolved from the page, and the dev server answers that with the
+// HTML document.
+let uploadBackground = null;
+
+async function loadBackground() {
+    if(exists(uploadBackground)) return uploadBackground;
+    const backgroundUrl = new URL('../images/uploadable/uploadable-bg.jpg', import.meta.url);
+    const response = await fetch(backgroundUrl);
+    if(!response.ok) {
+        throw new Error('Could not load the upload background.');
+    }
+    uploadBackground = await createImageBitmap(await response.blob());
+    return uploadBackground;
+}
+
+async function renderWorkoutCard(card) {
+    const background = await loadBackground();
+    const scale = card.layout.exportScale;
+    await loadType(scale);
+    const frame = card.frame;
+    const canvas = document.createElement('canvas');
+    canvas.width = frame.width * scale;
+    canvas.height = frame.height * scale;
+    const ctx = canvas.getContext('2d');
+    if(!ctx) throw new Error('This browser cannot draw the workout image.');
+
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    // The photo is stretched onto the larger bitmap. Smoothing stays on so
+    // that stretch does not turn the photo into blocks.
+    ctx.imageSmoothingEnabled = true;
+    drawBackground(ctx, background, frame);
+    drawWorkoutCard(ctx, card);
+    return canvas;
+}
+
+function canvasToJpeg(canvas, quality) {
+    return new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+            if(!blob) {
+                reject(new Error('Could not encode the workout image.'));
+                return;
+            }
+            resolve(blob);
+        }, 'image/jpeg', quality);
+    });
+}
+
+async function renderWorkoutCardJpeg(card) {
+    const canvas = await renderWorkoutCard(card);
+    return canvasToJpeg(canvas, card.layout.imageQuality);
 }
 
 export {
-    BUCKETS,
+    SPEC,
     CARD,
-    COOLDOWN_KEEP_SECONDS,
-    bucketValues,
-    chartWindow,
     cardFromMessages,
-    frames,
+    chartWindow,
+    drawWorkoutCard,
     layout,
-    metricsOnCard,
-    pointsFor,
+    renderWorkoutCard,
+    renderWorkoutCardJpeg,
     sectionStatsBox,
     workoutSnapshot,
     zoneLabel,
