@@ -1,4 +1,4 @@
-const cacheName = 'Flux-v008';
+const cacheName = 'Flux-v011';
 const resources = [
     './',
     'index.html',
@@ -9,6 +9,7 @@ const resources = [
     'images/logo/logo-192px.png',
     'images/logo/logo-512px.png',
     'images/logo/logo-1024px.png',
+    'images/logo/auuki-logo-letters.png',
     'favicon-16.png',
     'favicon-32.png',
     'favicon-64.png',
@@ -16,6 +17,7 @@ const resources = [
     'index.js',
 
     'activity/enums.js',
+    'activity/workout-card.js',
 
     'ant/ant.js',
     'ant/channel.js',
@@ -111,12 +113,18 @@ const resources = [
     'fit/profiles/product-message-definitions.js',
     'fit/profiles/profiles.js',
 
+    'fonts/roboto-v51-latin-700.woff2',
+    'fonts/roboto-v51-latin-regular.woff2',
+    'fonts/rubik-v31-latin-700.woff2',
+    'fonts/rubik-v31-latin-700.woff2',
+
     'models/api.js',
     'models/auth.js',
     'models/config.js',
     'models/enums.js',
     'models/intervals.js',
     'models/models.js',
+    'models/stats.js',
     'models/strava.js',
     'models/training-peaks.js',
 
