@@ -10,7 +10,6 @@ const resources = [
     'images/logo/logo-512px.png',
     'images/logo/logo-1024px.png',
     'images/logo/auuki-logo-letters.png',
-    'images/uploadable/uploadable-bg.jpg',
     'favicon-16.png',
     'favicon-32.png',
     'favicon-64.png',

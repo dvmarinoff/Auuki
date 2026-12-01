@@ -19,6 +19,7 @@ import { models } from '../models/models.js';
 // section-stats is the duration and the zone blocks above those charts.
 const SPEC = Object.freeze({
     card: { width: 1024, height: 683 },
+    background: 'https://media.auuki.com/virtual-yellow-black-yellow-mid-01-dec-2026.jpg',
     // Passed to canvas.toBlob. 1 keeps the most detail and makes the largest file.
     imageQuality: 0.80, // 0.92,
     // Bitmap pixels per layout pixel. 2 writes a 2048×1366 JPEG.
@@ -684,15 +685,13 @@ function loadType() {
 }
 
 // The photo does not change between exports. The first successful decode
-// is kept and reused. Parcel rewrites this URL to the built file. A plain
-// path is resolved from the page, and the dev server answers that with the
-// HTML document.
+// is kept and reused. The media host must send CORS for this page, or the
+// canvas refuses to turn the drawing into a JPEG.
 let uploadBackground = null;
 
 async function loadBackground() {
     if(exists(uploadBackground)) return uploadBackground;
-    const backgroundUrl = new URL('../images/uploadable/uploadable-bg.jpg', import.meta.url);
-    const response = await fetch(backgroundUrl);
+    const response = await fetch(SPEC.background);
     if(!response.ok) {
         throw new Error('Could not load the upload background.');
     }
