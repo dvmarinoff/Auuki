@@ -1,6 +1,31 @@
 import { equals, isString } from '../functions.js';
 import { uuid } from '../storage/uuid.js';
 
+function AppColors() {
+    const map = new Map([
+        ['zone-red', '#FE340B'],
+        ['zone-orange', '#FF663A'],
+        ['zone-yellow', '#F8C73A'],
+        ['zone-green', '#57C057'],
+        ['zone-teal', '#44A5AB'],
+        ['zone-blue', '#328AFF'],
+        ['zone-gray', '#636468'],
+        ['divider', 'rgba(255, 255, 255, 0.35)'],
+        ['white', '#FFFFFF'],
+    ]);
+
+    function get(name) {
+        return map.get(name);
+    }
+
+    return {
+        map,
+        get,
+    };
+}
+
+const appColors = AppColors();
+
 const DialogMsg = {
     noAuth: ':no-auth',
 };
@@ -63,6 +88,8 @@ function StateParam() {
 const stateParam = StateParam();
 
 export {
+    appColors,
+
     OAuthService,
     DialogMsg,
     StateParam,
