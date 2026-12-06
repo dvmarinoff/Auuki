@@ -258,6 +258,17 @@ function Connectable(args = {}) {
         return _primaryServices[uuid];
     }
 
+    // String, String -> Promise<Bool>
+    async function hasCharacteristic(serviceUuid, characteristicUuid) {
+        if(!hasService(serviceUuid)) return false;
+        try {
+            await getService(serviceUuid).getCharacteristic(characteristicUuid);
+            return true;
+        } catch(e) {
+            return false;
+        }
+    }
+
     //
     // methods
     //
@@ -455,8 +466,11 @@ function Connectable(args = {}) {
     async function defaultSetup() {
         const hasFTMS = hasService(uuids.fitnessMachine);
         const hasFEC = hasService(uuids.fec);
-        const hasWCPS = hasService(uuids.wahooFitnessMachine);
         const hasPower = hasService(uuids.cyclingPower);
+        // NOTE: older Wahoo trainers don't have FTMS or the Wahoo service,
+        // the Wahoo control characteristic is in the Cycling Power service
+        const hasWCPS = hasService(uuids.wahooFitnessMachine) ||
+              (hasPower && await hasCharacteristic(uuids.cyclingPower, uuids.wahooTrainer));
         const hasCadence = hasService(uuids.speedCadence);
         const hasHeartRate = hasService(uuids.heartRate);
         const hasBattery = hasService(uuids.battery);
