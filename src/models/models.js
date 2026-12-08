@@ -699,8 +699,12 @@ class Workout extends Model {
         }
         return zwo.readToInterval(result);
     }
+    parseBase64(base64) {
+        const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+        return this.parse(new TextDecoder().decode(bytes));
+    }
     fromIntervalsEvent(event) {
-        const workout = this.parse(atob(event.workout_file_base64));
+        const workout = this.parseBase64(event.workout_file_base64);
         workout.meta.planned = true;
         workout.meta.startDateLocal = event.start_date_local;
         workout.id = uuid();
@@ -711,7 +715,7 @@ class Workout extends Model {
         return response.map(this.fromIntervalsEvent.bind(this));
     }
     fromTrainingPeaksEvent(event) {
-        const workout = this.parse(atob(event.workout_file_base64));
+        const workout = this.parseBase64(event.workout_file_base64);
         workout.meta.planned = true;
         workout.meta.startDateLocal = event.start_date_local;
         workout.id = uuid();
