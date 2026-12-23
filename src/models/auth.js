@@ -426,6 +426,7 @@ function Auth(args = {}) {
                 }
 
                 xf.dispatch('account', {identifier: ''});
+                xf.dispatch('services', {strava: false, intervals: false, trainingPeaks: false});
                 xf.dispatch('action:status', ':logout');
                 xf.dispatch('action:auth', ':password:login');
                 return {strava: false, intervals: false, trainingPeaks: false};
