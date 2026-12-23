@@ -1,5 +1,25 @@
 import { equals, exists, xf, empty, } from '../functions.js';
 import { models } from '../models/models.js';
+import auth from '../models/auth.js';
+
+let turnstileScriptStarted = false;
+
+function loadTurnstileScript() {
+    if(turnstileScriptStarted || ('turnstile' in window)) {
+        return;
+    }
+    turnstileScriptStarted = true;
+    console.log(`:turnstile :load`);
+
+    const script = document.createElement('script');
+    script.src = `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit`;
+    script.async = true;
+    script.defer = true;
+    script.onload = function() {
+        console.log(`:turnstile :onload`);
+    };
+    document.head.appendChild(script);
+}
 
 class AuthForms extends HTMLElement {
     constructor() {
@@ -36,16 +56,20 @@ class AuthForms extends HTMLElement {
             $pwds: document.querySelectorAll('input[type="password"]'),
         };
 
+        this.model = auth;
         this.turnstileId = undefined;
+        loadTurnstileScript();
 
         this.subForm('password', '$login', 'login');
         this.subForm('password', '$register', 'register');
         this.subForm('password', '$forgot', 'forgot');
         this.subForm('password', '$reset', 'reset');
 
-        // this.listenForDialogClose(this.el.password.$loginDialog);
-        // this.listenForDialogClose(this.el.password.$registerDialog);
-        // this.listenForDialogClose(this.el.password.$forgotDialog);
+        for (const value of Object.values(this.el.password.dialog)) {
+            value.addEventListener('close', () => {
+                this.removeTurnstile();
+            }, this.signal);
+        }
 
         xf.sub('action:auth', self.onAction.bind(this));
     }
@@ -71,24 +95,47 @@ class AuthForms extends HTMLElement {
         if(equals(action, ':password:reset')) {
             return;
         }
-        if(equals(action, ':form:dismiss')) {
-            for (const value of Object.values(this.el.password.dialog)) {
-                value.close();
-            }
+        if(equals(action, ':password:profile') || equals(action, ':form:dismiss')) {
+            this.closeDialogs();
+        }
+    }
+
+    closeDialogs() {
+        for (const value of Object.values(this.el.password.dialog)) {
+            value.close();
         }
     }
 
     openDialog(name) {
         const $dialog = this.el.password.dialog[`$${name}`];
-        for (const value of Object.values(this.el.password.dialog)) {
-            value.close();
-        }
+        this.closeDialogs();
         if(!$dialog.open) {
             $dialog.showModal();
         }
-        // if(!exists(models.api.auth.turnstileWidgetId())) {
-        //     this.turnstileId = models.api.auth.renderTurnstile($container, action);
-        // }
+
+        this.removeTurnstile();
+        if('turnstile' in window) {
+            this.turnstileId = window.turnstile.render(`#cf-turnstile--${name}`, {
+                sitekey: this.model.turnstileSiteKey(),
+            });
+        } else {
+            console.warn(`:auth-forms :turnstile not in window`);
+        }
+    }
+
+    removeTurnstile() {
+        if(('turnstile' in window) && exists(this.turnstileId)) {
+            console.log(`:turnstile :remove ${this.turnstileId}`);
+            window.turnstile.remove(this.turnstileId);
+        }
+        this.turnstileId = undefined;
+    }
+
+    resetTurnstile() {
+        if(('turnstile' in window) && exists(this.turnstileId)) {
+            console.log(`:turnstile :reset ${this.turnstileId}`);
+            window.turnstile.reset(this.turnstileId);
+        }
     }
 
     subForm(group, form, method) {
@@ -97,11 +144,6 @@ class AuthForms extends HTMLElement {
         $form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const formData = new FormData($form);
-            if(!exists(models.api.auth.turnstileWidgetId())) {
-                this.turnstileId = undefined;
-            } else if(!exists(this.turnstileId)) {
-                this.turnstileId = models.api.auth.turnstileWidgetId();
-            }
             let cfTurnstileResponse;
             if(('turnstile' in window) && exists(this.turnstileId)) {
                 cfTurnstileResponse = window.turnstile.getResponse(this.turnstileId);
@@ -119,15 +161,9 @@ class AuthForms extends HTMLElement {
 
             const $dialog = $form.closest('dialog');
             if(exists($dialog) && $dialog.open) {
-                models.api.auth.resetTurnstile();
+                this.resetTurnstile();
             }
 
-        }, this.signal);
-    }
-    listenForDialogClose($dialog) {
-        $dialog.addEventListener('close', () => {
-            this.turnstileId = undefined;
-            models.api.auth.removeTurnstile();
         }, this.signal);
     }
     messageFor(method) {

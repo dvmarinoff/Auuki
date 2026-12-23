@@ -29,64 +29,9 @@ function Auth(args = {}) {
     let _hasApi = true;
     let _resetToken = '';
 
-    let _turnstileLoaded = false;
-    let _turnstileId;
-    let _expired = true;
-
-    function loadTurnstile() {
-        if(!_loggedIn && _hasApi && !_turnstileLoaded) {
-            console.log(`:turnstile :load`);
-
-            const script = document.createElement('script');
-            script.src = `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onloadTurnstile`;
-            script.async = true;
-            script.defer = true;
-            document.head.appendChild(script);
-        }
-    };
-
-    window.onloadTurnstile = function() {
-        console.log(`:turnstile :onload`);
-        _turnstileLoaded = true;
-        renderTurnstile();
-    };
-
-    function renderTurnstile() {
-        if('turnstile' in window) {
-            console.log(`:turnstile :render ${_turnstileId}`);
-
-            _turnstileId = window.turnstile.render('#cf-turnstile-container', {
-                sitekey: turnstile_site_key,
-            });
-
-            _expired = false;
-        }
+    function turnstileSiteKey() {
+        return turnstile_site_key;
     }
-
-    function resetTurnstile() {
-        if('turnstile' in window) {
-            console.log(`:turnstile :reset ${_turnstileId}`);
-            window.turnstile.reset(_turnstileId);
-            _expired = false;
-        }
-    }
-    function isTurnstileExpired() {
-        if('turnstile' in window) {
-            console.log(`:turnstile :reset ${_turnstileId}`);
-            _expired = window.turnstile.isExpired(_turnstileId);
-            return _expired;
-        }
-        return true;
-    }
-
-    function removeTurnstile() {
-        if('turnstile' in window) {
-            console.log(`:turnstile :remove ${_turnstileId}`);
-            window.turnstile.remove(_turnstileId);
-            _expired = true;
-        }
-    }
-
 
     function isBrowser() {
         return (
@@ -226,12 +171,6 @@ function Auth(args = {}) {
 
             _loggedIn = false;
 
-            if(_turnstileLoaded) {
-                renderTurnstile();
-            } else {
-                loadTurnstile();
-            }
-
             status();
         } catch(error) {
             console.log(error);
@@ -271,12 +210,6 @@ function Auth(args = {}) {
             xf.dispatch('action:auth', ':password:logout');
 
             _loggedIn = false;
-
-            if(_turnstileLoaded) {
-                renderTurnstile();
-            } else {
-                loadTurnstile();
-            }
 
             status();
         } catch(error) {
@@ -405,10 +338,6 @@ function Auth(args = {}) {
                 console.log(`:api :profile`);
                 _loggedIn = true;
 
-                if(_turnstileLoaded) {
-                    removeTurnstile();
-                }
-
                 config.setServices(body.result.services);
                 strava.update();
                 intervals.update();
@@ -422,9 +351,6 @@ function Auth(args = {}) {
             if(status === 403) {
                 _loggedIn = false;
 
-                if(_turnstileLoaded) {
-                }
-
                 xf.dispatch('account', {identifier: ''});
                 xf.dispatch('action:status', ':logout');
                 xf.dispatch('action:auth', ':password:login');
@@ -436,10 +362,6 @@ function Auth(args = {}) {
                 _loggedIn = false;
                 _hasApi = false;
 
-                if(_turnstileLoaded) {
-                    removeTurnstile();
-                }
-
                 xf.dispatch('action:auth', ':no-api');
                 return {strava: false, intervals: false, trainingPeaks: false};
             }
@@ -448,10 +370,6 @@ function Auth(args = {}) {
         } catch(error) {
             console.log(`:api :no-api`);
             console.log(error);
-
-            if(_turnstileLoaded) {
-                removeTurnstile();
-            }
 
             xf.dispatch('action:auth', ':no-api');
             return {strava: false, intervals: false, trainingPeaks: false};
@@ -487,10 +405,7 @@ function Auth(args = {}) {
         reset,
         status,
 
-        loadTurnstile,
-        resetTurnstile,
-        isTurnstileExpired,
-        removeTurnstile,
+        turnstileSiteKey,
 
         readAuthSecrets,
     });

@@ -1659,7 +1659,7 @@ class NavigationStack extends HTMLElement {
         this.abortController.abort();
     }
     onAction(action) {
-        console.log(action);
+        console.log(`:navigation-stack ${action}`);
 
         if(action === 'settings') {
             this.switch('settings', this.tabs);
@@ -1680,7 +1680,6 @@ class NavigationStack extends HTMLElement {
         }
         if(action === 'settings:profile') {
             this.switch('profile', this.tabs.settings.children);
-            models.api.auth.loadTurnstile();
             return;
         }
 
