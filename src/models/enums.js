@@ -12,6 +12,7 @@ function AppColors() {
         ['zone-gray', '#636468'],
         ['divider', 'rgba(255, 255, 255, 0.35)'],
         ['white', '#FFFFFF'],
+        ['white-opacity-01', 'rgba(255, 255, 255, 0.1)'],
     ]);
 
     function get(name) {

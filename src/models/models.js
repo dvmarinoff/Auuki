@@ -1,6 +1,6 @@
 import { xf, exists, existance, empty, equals, mavg, avg, max,
          first, second, last, clamp, toFixed, isArray,
-         isString, isObject } from '../functions.js';
+         isString, isObject, parseBool } from '../functions.js';
 import { appColors } from './enums.js';
 
 import { inRange, dateToDashString, getStartEndOfWeek, isoDate, isToday, timeDiff, pad } from '../utils.js';
@@ -172,7 +172,36 @@ class Sources extends Model {
         self.storage = new args.storage(storageModel);
     }
     defaultSet(target, source) {
-        return Object.assign(target, source);
+        const next = Object.assign(target, source);
+        // These settings have their own localStorage items. A leftover copy must not stay here.
+        this.dropOwnFlags(next);
+        return next;
+    }
+    restore() {
+        const self = this;
+        const value = self.parser(self.storage.restore());
+        if(exists(value) && isObject(value)) {
+            self.adoptOwnFlag(value, 'autoStart', autoStart);
+            self.adoptOwnFlag(value, 'autoPause', autoPause);
+            if(self.dropOwnFlags(value)) self.backup(value);
+        }
+        return value;
+    }
+    adoptOwnFlag(bag, key, model) {
+        if(!exists(bag[key])) return;
+        if(!equals(bag[key], true) && !equals(bag[key], false)) return;
+        // The new key wins once it exists. Copy only while it is still empty.
+        if(exists(window.localStorage.getItem(key))) return;
+        model.backup(model.set(bag[key]));
+    }
+    dropOwnFlags(bag) {
+        const hadOwnFlag = exists(bag.theme)
+            || exists(bag.autoStart)
+            || exists(bag.autoPause);
+        delete bag.theme;
+        delete bag.autoStart;
+        delete bag.autoPause;
+        return hadOwnFlag;
     }
     isSource(path, value) {
         const self = this;
@@ -196,9 +225,6 @@ class Sources extends Model {
 
             // settings
             virtualState: 'power',
-            autoPause:    true,
-            autoStart:    true,
-            theme:        'DARK',
 
             // data tile settings
             // ['power1s', 'power3s']
@@ -259,9 +285,18 @@ class Volume extends Target {
         self.min = existance(args.min, 0);
         self.max = existance(args.max, 100);
         self.step = existance(args.max, 10);
+        self.muteBelow = 2;
         self.storage = new args.storage(storageModel);
     }
-    defaultValue() { return 0; }
+    defaultValue() { return 50; }
+    isMuted(value) {
+        return value < this.muteBelow;
+    }
+    audible(value) {
+        const self = this;
+        if(self.isMuted(value)) return self.min;
+        return value;
+    }
     mute() {
         const self = this;
         return self.set(self.min);
@@ -507,7 +542,16 @@ class TrainingZones {
             { index: 2, name: 'three', color: appColors.map.get('zone-blue') },
         ];
 
+        this.metabolicPivotCuts = [0.67];
+        this.metabolicPivotZones = [
+            { index: 0, name: 'fat',   color: appColors.map.get('zone-yellow') },
+            { index: 1, name: 'carb',   color: appColors.map.get('zone-red') },
+        ];
+
         self.start();
+    }
+
+    zoneToUpperBound() {
     }
 
     start() {
@@ -545,6 +589,16 @@ class TrainingZones {
             if(ratio < self.heartRateCuts[i]) return self.heartRateZones[i];
         }
         return last(self.heartRateZones);
+    }
+
+    heartRateToMetabolicZone(heartRate, heartRateMax) {
+        const self = this;
+        const base = heartRateMax ?? self.#heartRateMax;
+        const ratio = heartRate / base;
+        for(let i = 0; i < self.heartRateCuts.length; i++) {
+            if(ratio < self.metabolicPivotCuts[i]) return self.metabolicPivotZones[i];
+        }
+        return last(self.metabolicPivotZones);
     }
 
     smo2ToZone(value) {
@@ -586,12 +640,58 @@ class Theme extends Model {
     }
     defaultValue() { return 'dark'; }
     defaultIsValid(value) { return this.values.includes(value); }
-    switch(theme) {
+    switch(value) {
         const self = this;
-        if(equals(theme, first(self.values))) return second(self.values);
-        if(equals(theme, second(self.values))) return first(self.values);
-        self.onInvalid(theme);
+        if(equals(value, first(self.values))) return second(self.values);
+        if(equals(value, second(self.values))) return first(self.values);
+        self.onInvalid(value);
         return self.default;
+    }
+    apply(value) {
+        const body = document.body;
+        if(!exists(body)) return;
+        body.classList.remove('dark-theme', 'white-theme');
+        if(equals(value, 'light')) {
+            body.classList.add('white-theme');
+            return;
+        }
+        body.classList.add('dark-theme');
+    }
+}
+
+class AutoStart extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: parseBool,
+        };
+        self.storage = new args.storage(storageModel);
+        self.values = [true, false];
+    }
+    defaultValue() { return true; }
+    defaultIsValid(value) { return this.values.includes(value); }
+    toggle(value) {
+        return !value;
+    }
+}
+
+class AutoPause extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: parseBool,
+        };
+        self.storage = new args.storage(storageModel);
+        self.values = [true, false];
+    }
+    defaultValue() { return true; }
+    defaultIsValid(value) { return this.values.includes(value); }
+    toggle(value) {
+        return !value;
     }
 }
 
@@ -604,7 +704,7 @@ class DockMode extends Model {
             parse: (x) => x === 'true',
         };
         self.storage = new args.storage(storageModel);
-        self.values = [true, false];
+        self.values = [false, true];
     }
     defaultValue() { return false; }
     switch(state) {
@@ -650,11 +750,11 @@ class Measurement extends Model {
     }
     defaultValue() { return 'metric'; }
     defaultIsValid(value) { return this.values.includes(value); }
-    switch(theme) {
+    switch(system) {
         const self = this;
-        if(equals(theme, first(self.values))) return second(self.values);
-        if(equals(theme, second(self.values))) return first(self.values);
-        self.onInvalid(theme);
+        if(equals(system, first(self.values))) return second(self.values);
+        if(equals(system, second(self.values))) return first(self.values);
+        self.onInvalid(system);
         return self.default;
     }
 }
@@ -1846,6 +1946,11 @@ const page = new Page({prop: 'page'});
 const ftp = new FTP({prop: 'ftp', storage: LocalStorageItem});
 const heartRateMax = new HeartRateMax({prop: 'heartRateMax', storage: LocalStorageItem});
 const weight = new Weight({prop: 'weight', storage: LocalStorageItem});
+const autoStart = new AutoStart({prop: 'autoStart', storage: LocalStorageItem});
+const autoPause = new AutoPause({prop: 'autoPause', storage: LocalStorageItem});
+const theme = new Theme({prop: 'theme', storage: LocalStorageItem});
+const measurement = new Measurement({prop: 'measurement', storage: LocalStorageItem});
+const dockMode = new DockMode({prop: 'dockMode', storage: LocalStorageItem});
 
 const trainingZones = new TrainingZones({
     heartRateMaxModel: heartRateMax,
@@ -1854,10 +1959,7 @@ const trainingZones = new TrainingZones({
 const activityStats = ActivityStats({zoneModel: trainingZones});
 const powerInZone = new PowerInZone({ftpModel: ftp});
 
-const theme = new Theme({prop: 'theme', storage: LocalStorageItem});
-const dockMode = new DockMode({prop: 'dockMode', storage: LocalStorageItem});
 const volume = new Volume({prop: 'volume', storage: LocalStorageItem});
-const measurement = new Measurement({prop: 'measurement', storage: LocalStorageItem});
 const dataTileSwitch = new DataTileSwitch({prop: 'dataTileSwitch', storage: LocalStorageItem});
 
 const virtualGear = new VirtualGear({prop: 'virtualGear'});
@@ -1907,6 +2009,8 @@ let models = {
     ftp,
     heartRateMax,
     weight,
+    autoStart,
+    autoPause,
 
     trainingZones,
     activityStats,

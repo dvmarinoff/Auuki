@@ -541,6 +541,10 @@ function toBool(value) {
     return !!(value);
 };
 
+function parseBool(value) {
+    return value === 'true';
+}
+
 function toFixed(x, points = 2, fallback = 0) {
     if(!isNumber(x)) return fallback;
     const precision = 10**points;
@@ -780,6 +784,7 @@ export {
     toNumber,
     toFixed,
     toBool,
+    parseBool,
     dataviewToArray,
     dataviewToString,
     arrayBufferToArray,

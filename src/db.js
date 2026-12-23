@@ -62,6 +62,8 @@ let db = {
     heartRateMax: models.heartRateMax.default,
     weight: models.weight.default,
 
+    autoStart: models.autoStart.default,
+    autoPause: models.autoPause.default,
     theme: models.theme.default,
     dockMode: models.dockMode.default,
     measurement: models.measurement.default,
@@ -109,8 +111,6 @@ let db = {
     services: {strava: false, intervals: false, trainingPeaks: false},
     account: {identifier: ''},
 };
-
-
 
 xf.create(db);
 
@@ -171,11 +171,6 @@ xf.reg(models.sources.prop, (sources, db) => {
     db.sources = models.sources.set(db.sources, sources);
     models.sources.backup(db.sources);
     console.log(db.sources);
-});
-
-xf.reg(models.dockMode.prop, (value, db) => {
-    db.dockMode = models.dockMode.set(value);
-    models.dockMode.backup(db.dockMode);
 });
 
 xf.reg('power1s', (power, db) => {
@@ -291,7 +286,7 @@ xf.reg('ui:ftp-set', (ftp, db) => {
     db.ftp = models.ftp.set(ftp);
     models.ftp.backup(db.ftp);
 });
-xf.reg('ui:heart-rate-max-set', (heartRateMax, db) => {
+xf.reg('ui:heartRateMax-set', (heartRateMax, db) => {
     db.heartRateMax = models.heartRateMax.set(heartRateMax);
     models.heartRateMax.backup(db.heartRateMax);
 });
@@ -299,30 +294,41 @@ xf.reg('ui:weight-set', (weight, db) => {
     db.weight = models.weight.set(weight);
     models.weight.backup(db.weight);
 });
-xf.reg('ui:theme-switch', (_, db) => {
-    db.theme = models.theme.switch(db.theme);
-    models.theme.backup(db.theme);
+
+xf.reg('ui:autoStart-set', (_, db) => {
+    db.autoStart = models.autoStart.toggle(db.autoStart);
+    models.autoStart.backup(db.autoStart);
 });
 
-xf.reg('ui:dock-mode-switch', (_, db) => {
-    db.theme = models.dockMode.switch(db.dockMode);
-    models.dockMode.backup(db.dockMode);
+xf.reg('ui:autoPause-set', (_, db) => {
+    db.autoPause = models.autoPause.toggle(db.autoPause);
+    models.autoPause.backup(db.autoPause);
 });
+
+xf.reg('ui:autoPause-off', (_, db) => {
+    db.autoPause = models.autoPause.set(false);
+    models.autoPause.backup(db.autoPause);
+});
+
+xf.reg('ui:theme-set', (_, db) => {
+    db.theme = models.theme.switch(db.theme);
+    models.theme.backup(db.theme);
+    models.theme.apply(db.theme);
+});
+
 xf.reg('ui:measurement-switch', (_, db) => {
     db.measurement = models.measurement.switch(db.measurement);
     models.measurement.backup(db.measurement);
 });
 
-xf.reg('ui:volume-mute', (_, db) => {
-    db.volume = models.volume.mute();
-    models.volume.backup(db.volume);
+xf.reg('ui:dockMode-set', (_, db) => {
+    db.dockMode = models.dockMode.switch(db.dockMode);
+    models.dockMode.backup(db.dockMode);
 });
-xf.reg('ui:volume-down', (_, db) => {
-    db.volume = models.volume.dec(db.volume);
-    models.volume.backup(db.volume);
-});
-xf.reg(`ui:volume-up`, (_, db) => {
-    db.volume = models.volume.inc(db.volume);
+
+
+xf.reg('ui:volume-set', (volume, db) => {
+    db.volume = models.volume.set(volume);
     models.volume.backup(db.volume);
 });
 
@@ -425,13 +431,17 @@ xf.reg('app:start', async function(_, db) {
     models.dockMode.apply(db.dockMode);
 
     db.ftp = models.ftp.set(models.ftp.restore());
+    db.heartRateMax = models.heartRateMax.set(models.heartRateMax.restore());
     db.weight = models.weight.set(models.weight.restore());
+    // Copy a leftover sources flag into its own key before that key is created.
+    db.sources = models.sources.set(models.sources.restore());
+    db.autoStart = models.autoStart.set(models.autoStart.restore());
+    db.autoPause = models.autoPause.set(models.autoPause.restore());
     db.theme = models.theme.set(models.theme.restore());
+    models.theme.apply(db.theme);
     db.measurement = models.measurement.set(models.measurement.restore());
     db.volume = models.volume.set(models.volume.restore());
-    db.dataTileSwitch = models.dataTileSwitch.set(models.dataTileSwitch.restore()),
-
-    db.sources = models.sources.set(models.sources.restore());
+    db.dataTileSwitch = models.dataTileSwitch.set(models.dataTileSwitch.restore());
 
     // IndexedDB Schema Version 3
     await idb.start('store', 3, ['session', 'workouts', 'activity']);
