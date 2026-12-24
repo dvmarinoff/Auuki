@@ -442,6 +442,8 @@ xf.reg('app:start', async function(_, db) {
 
     db.ftp = models.ftp.set(models.ftp.restore());
     db.heartRateMax = models.heartRateMax.set(models.heartRateMax.restore());
+    db.heartRateThreshold = models.heartRateThreshold.set(models.heartRateThreshold.restore());
+    db.heartRateResting = models.heartRateResting.set(models.heartRateResting.restore());
     db.weight = models.weight.set(models.weight.restore());
     // Copy a leftover sources flag into its own key before that key is created.
     db.sources = models.sources.set(models.sources.restore());

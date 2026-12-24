@@ -178,7 +178,6 @@ function Intervals(args = {}) {
             if(response.ok) {
                 const data = await response.json();
                 xf.dispatch('action:planned', ':intervals:wod:success');
-                console.log(data);
                 return data.filter((item) => exists(item.workout_file_base64));
             } else {
                 xf.dispatch('action:planned', ':intervals:wod:fail');
@@ -306,7 +305,6 @@ function Intervals(args = {}) {
             if(response.ok) {
                 const data = await response.json();
                 xf.dispatch('action:athlete', ':intervals:athlete:success');
-                console.log(data);
                 return athleteToSettings(data);
             } else {
                 xf.dispatch('action:athlete', ':intervals:athlete:fail');

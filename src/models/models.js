@@ -1250,7 +1250,6 @@ class Planned {
         const self = this;
         if(service === 'intervals') {
             const response = await api.intervals.getAthlete();
-            console.log(response);
             if(response.weight > 0) {
                 xf.dispatch('ui:weight-set', response.weight);
             }

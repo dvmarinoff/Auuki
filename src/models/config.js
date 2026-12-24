@@ -25,8 +25,6 @@ class Config {
             INTERVALS_CLIENT_ID: this.#defaultIntervalsClientId,
             TRAINING_PEAKS_CLIENT_ID: this.#defaultTrainingPeaksClientId,
         };
-
-        console.log(this.get()); // dev
     }
     setServices(args = {}) {
         this.env.STRAVA_CLIENT_ID = args.strava ?? this.#defaultStravaClientId;
