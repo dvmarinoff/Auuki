@@ -60,6 +60,8 @@ let db = {
     // Profile
     ftp: models.ftp.default,
     heartRateMax: models.heartRateMax.default,
+    heartRateThreshold: models.heartRateThreshold.default,
+    heartRateResting: models.heartRateResting.default,
     weight: models.weight.default,
 
     autoStart: models.autoStart.default,
@@ -271,8 +273,8 @@ xf.reg(`ui:resistance-target-dec`, (_, db) => {
     db.resistanceTarget = models.resistanceTarget.dec(db.resistanceTarget);
 });
 
-xf.reg('ui:slope-target-set', (slopeTarget, db) => {
-    db.slopeTarget = models.slopeTarget.set(slopeTarget);
+xf.reg('ui:slope-target-set', (value, db) => {
+    db.slopeTarget = models.slopeTarget.set(value);
 });
 xf.reg('ui:slope-target-inc', (_, db) => {
     db.slopeTarget = models.slopeTarget.inc(db.slopeTarget);
@@ -282,13 +284,21 @@ xf.reg(`ui:slope-target-dec`, (_, db) => {
 });
 
 // Profile
-xf.reg('ui:ftp-set', (ftp, db) => {
-    db.ftp = models.ftp.set(ftp);
+xf.reg('ui:ftp-set', (value, db) => {
+    db.ftp = models.ftp.set(value);
     models.ftp.backup(db.ftp);
 });
-xf.reg('ui:heartRateMax-set', (heartRateMax, db) => {
-    db.heartRateMax = models.heartRateMax.set(heartRateMax);
+xf.reg('ui:heartRateMax-set', (value, db) => {
+    db.heartRateMax = models.heartRateMax.set(value);
     models.heartRateMax.backup(db.heartRateMax);
+});
+xf.reg('ui:heartRateThreshold-set', (value, db) => {
+    db.heartRateThreshold = models.heartRateThreshold.set(value);
+    models.heartRateThreshold.backup(db.heartRateThreshold);
+});
+xf.reg('ui:heartRateResting-set', (value, db) => {
+    db.heartRateResting = models.heartRateResting.set(value);
+    models.heartRateResting.backup(db.heartRateResting);
 });
 xf.reg('ui:weight-set', (weight, db) => {
     db.weight = models.weight.set(weight);

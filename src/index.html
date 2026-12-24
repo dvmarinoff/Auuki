@@ -645,134 +645,8 @@
                 <header class="page--header header--tab--group library--switch--heading">
                     Settings
                 </header>
-                <!-- profile--sub-tab -->
-                <div id="view--settings-profile" class="sub-tab">
-
-                    <!-- profile -->
-                    <div id="profile" class="profile">
-                        <dialog id="dialog--delete-account" class="dialog">
-                            <form id="account--delete--form">
-                                <p>Delete your account? This cannot be undone.</p>
-                                <input id="account--delete--password"
-                                       class="input"
-                                       type="password"
-                                       autocomplete="current-password"
-                                       placeholder="Current password">
-                                <div id="account--delete--msg" class="error"></div>
-                                <div id="account--delete--form--actions">
-                                    <button type="submit"
-                                            class="btn"
-                                            id="account--delete--confirm">Delete</button>
-                                    <button type="button"
-                                            id="account--delete--cancel">Cancel</button>
-                                </div>
-                            </form>
-                        </dialog>
-                        <account-badge>
-                            <div>
-                                <div id="account--badge"></div>
-                                <div id="account--identifier"></div>
-                            </div>
-                        </account-badge>
-
-                        <div class="list--sub-section app-connections">
-                            <o-auth>
-                                <div class="list--row--outer">
-                                    <div class="list--row--inner list--heading--cont">
-                                        <h2 class="list--sub-heading">Connections</h2>
-                                    </div>
-                                </div>
-                                <div class="list--row--outer">
-                                    <div class="app-connection icon list--row--inner intervals">
-                                        <svg class="app-connection--icon">
-                                            <use href="#icon--intervals"></use>
-                                        </svg>
-                                        <h3 class="app-connection--heading">Intervals.icu</h3>
-
-                                        <view-action action=":intervals:switch"
-                                                     topic=":oauth">
-                                            <div
-                                                id="intervals--connect--button"
-                                                class="app-connection--button">
-                                               Connect
-                                            </div>
-                                        </view-action>
-                                    </div>
-                                </div>
-                                <!-- <div class="list--row--outer">
-                                     <div class="app-connection icon list--row--inner tp">
-                                     <div class="tp-logo">TP</div>
-                                     <h3 class="app-connection--heading">TrainingPeaks</h3>
-                                     <view-action action=":trainingPeaks:switch"
-                                     topic=":oauth">
-                                     <div
-                                     id="tp--connect--button"
-                                     class="app-connection--button">
-                                     Connect
-                                     </div>
-                                     </view-action>
-                                     </div>
-                                     </div> -->
-                                <div class="list--row--outer strava">
-                                    <div class="list--row--inner app-connection logo">
-                                        <!-- <img class="app-connection--logo"
-                                             alt=""
-                                             src="./images/connections/btn_strava_connectwith_orange.svg" /> -->
-                                        <img class="app-connection--logo"
-                                             alt=""
-                                             src="./images/connections/powered-by-strava-logo.svg" />
-                                        <view-action action=":strava:switch"
-                                                     topic=":oauth">
-                                            <div
-                                                id="strava--connect--button"
-                                                class="app-connection--button">
-                                                Connect
-                                            </div>
-                                        </view-action>
-                                    </div>
-                                </div>
-
-
-
-                                <div class="list--row--outer">
-                                    <div class="app-connection icon list--row--inner">
-                                        <img class="app-connection--icon" alt="GC" src="images/connections/garmin-connect.png"/>
-                                        <h3 class="app-connection--heading">Garmin</h3>
-                                        <a class="app-connection--button app-connection--link a"
-                                           href="https://connect.garmin.com/modern/import-data"
-                                           target="_blank">Import</a>
-                                    </div>
-                                </div>
-                            </o-auth>
-                        </div> <!-- end connections -->
-
-                        <div id="account--management--cont">
-                            <div class="list--row--outer">
-                                <div class="list--row--inner list--heading--cont">
-                                    <h2 class="list--sub-heading">Account</h2>
-                                </div>
-                            </div>
-                            <div class="list--row--outer">
-                                <div class="list--row--inner">
-                                    <button id="account--delete--button"
-                                            class="btn"
-                                            type="button">Delete Account</button>
-                                    <button id="account--logout--button"
-                                            class="btn"
-                                            type="button">Logout</button>
-                                </div>
-                            </div>
-                        </div> <!-- end account-management -->
-
-                    </div> <!-- end profile -->
-
-                </div> <!-- end profile--sub-tab -->
-
                 <!-- settings--sub-tab -->
                 <!-- redesign start -->
-
-
-
                 <div class="section-stack">
                     <h2 class="section-stack-header">Training Zones</h2>
                     <section class="section training-zones power-zones">
@@ -852,6 +726,52 @@
                                     class=""
                                     type="number"
                                     value="180"
+                                />
+                                <div class="unit">bpm</div>
+                            </div>
+                            <svg class="icon--info">
+                                <use href="#icon--info--stroke"></use>
+                            </svg>
+                        </configuration-input>
+
+                        <configuration-input
+                            id="heart-rate-zone-configuration-input"
+                            prop="db:heartRateThreshold"
+                            effect="ui:heartRateThreshold-set"
+                        >
+                            <div class="labels">
+                                <h3>Threshold Heart Rate</h3>
+                            </div>
+                            <div class="value-unit-pair"
+                            >
+                                <input
+                                    id=""
+                                    class=""
+                                    type="number"
+                                    value="170"
+                                />
+                                <div class="unit">bpm</div>
+                            </div>
+                            <svg class="icon--info">
+                                <use href="#icon--info--stroke"></use>
+                            </svg>
+                        </configuration-input>
+
+                        <configuration-input
+                            id="heart-rate-zone-configuration-input"
+                            prop="db:heartRateResting"
+                            effect="ui:heartRateResting-set"
+                        >
+                            <div class="labels">
+                                <h3>Resting Heart Rate</h3>
+                            </div>
+                            <div class="value-unit-pair"
+                            >
+                                <input
+                                    id=""
+                                    class=""
+                                    type="number"
+                                    value="50"
                                 />
                                 <div class="unit">bpm</div>
                             </div>
@@ -1025,52 +945,162 @@
 
                     <h2 class="section-stack-header">Connections</h2>
 
-                    <section class="section profile">
-                        <h3 class="section-header">Profile</h3>
-                        <p>
-                            Intervals.icu and Strava are supported by Auuki. Create a profile or sign in before you can connect or manage them.
-                        </p>
+                    <profile>
+                        <section id="profile--guest" class="section profile">
+                            <h3 class="section-header">Profile</h3>
+                            <p>
+                                Intervals.icu and Strava are supported by Auuki. Create a profile or sign in before you can connect or manage them.
+                            </p>
 
-                        <view-action action=":password:login" topic=":auth">
-                            <button class="capsule-button primary">
-                                Sign in
-                            </button>
-                        </view-action>
-                        <p class="or">or</p>
-                        <view-action action=":password:register" topic=":auth">
-                            <button class="capsule-button primary">
-                                Create profile
-                            </button>
-                        </view-action>
-                        <div class="divider"></div>
-                        <view-action action=":password:forgot" topic=":auth">
-                            <button class="capsule-button delete">
-                                Reset password
-                            </button>
-                        </view-action>
-                    </section>
+                            <view-action action=":password:login" topic=":auth">
+                                <button class="capsule-button primary">
+                                    Sign in
+                                </button>
+                            </view-action>
+                            <p class="or">or</p>
+                            <view-action action=":password:register" topic=":auth">
+                                <button class="capsule-button primary">
+                                    Create profile
+                                </button>
+                            </view-action>
+                            <div class="divider"></div>
+                            <view-action action=":password:forgot" topic=":auth">
+                                <button class="capsule-button delete">
+                                    Reset password
+                                </button>
+                            </view-action>
+                        </section>
 
-                    <section class="section connection-intervals guest">
-                        <img alt="Intervals.icu" src="./images/connections/logo-intervals-small.svg"/>
-                        <article>
-                            <h4>Intervals.icu</h4>
-                            <p>sign in to connect</p>
-                        </article>
-                        <view-action action=":password:login" topic=":auth">
-                            <button class="capsule-button-small inactive">
-                                Sign in
-                            </button>
-                        </view-action>
-                    </section>
-                    <section class="section connection-strava guest">
-                        <img alt="Compatible with Strava" src="./images/connections/logo-strava-compatible-with.svg"/>
+                        <section id="profile--user" class="section profile">
+                            <h3 class="section-header">Profile</h3>
+                            <p>
+                                You are logged in as
+                                <account-identifier class="account--identifier">
+                                </account-identifier>
+                            </p>
 
-                        <view-action action=":password:login" topic=":auth">
-                            <button class="capsule-button-small inactive">
-                                Sign in
-                            </button>
-                        </view-action>
-                    </section>
+                            <view-action action=":account:logout" topic=":auth">
+                                <button class="capsule-button primary">
+                                    Sign out
+                                </button>
+                            </view-action>
+                            <div class="divider"></div>
+                            <view-action action=":account:delete" topic=":auth">
+                                <button class="capsule-button delete">
+                                    Delete profile
+                                </button>
+                            </view-action>
+                        </section>
+                    </profile>
+
+                    <o-auth>
+                        <section
+                            id="connection--intervals--guest"
+                            class="section connection-intervals guest">
+                            <img alt="Intervals.icu" src="./images/connections/logo-intervals-small.svg"/>
+                            <article>
+                                <h4>Intervals.icu</h4>
+                                <p>sign in to connect</p>
+                            </article>
+                            <view-action action=":password:login" topic=":auth">
+                                <button class="capsule-button-small inactive">
+                                    Sign in
+                                </button>
+                            </view-action>
+                        </section>
+
+                        <section
+                            id="connection--intervals--user"
+                            class="section connection-intervals user">
+                            <img class="connectin--logo" alt="Intervals.icu" src="./images/connections/logo-intervals-big.svg"/>
+                            <article class="connection--options">
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--upload" />
+                                    </svg>
+                                    <p>Upload activites</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--upload"
+                                        class="switch-toggle active">
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--sync" />
+                                    </svg>
+                                    <p>Sync planned workouts</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--sync"
+                                        class="switch-toggle">
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                            </article>
+                            <view-action
+                                id="button--intervals--connect"
+                                action=":intervals:connect"
+                                topic=":oauth">
+                                <button class="capsule-button primary">
+                                    Connect
+                                </button>
+                            </view-action>
+
+                            <view-action
+                                id="button--intervals--disconnect"
+                                action=":intervals:disconnect" topic=":oauth">
+                                <button class="capsule-button delete">
+                                    Disconnect
+                                </button>
+                            </view-action>
+                        </section>
+
+                        <section
+                            id="connection--strava--guest"
+                            class="section connection-strava guest">
+                            <img alt="Compatible with Strava" src="./images/connections/logo-strava-compatible-with.svg"/>
+
+                            <view-action action=":password:login" topic=":oauth">
+                                <button class="capsule-button-small inactive">
+                                    Sign in
+                                </button>
+                            </view-action>
+                        </section>
+
+                        <section
+                            id="connection--strava--user"
+                            class="section connection-strava user">
+                            <img class="connectin--logo" alt="Powered by Strava" src="./images/connections/logo-strava-powered-by.svg"/>
+                            <article class="connection--options">
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--upload" />
+                                    </svg>
+                                    <p>Upload activites</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--upload"
+                                        class="switch-toggle active">
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                            </article>
+                            <view-action
+                                id="button--strava--connect"
+                                action=":strava:connect"
+                                topic=":oauth">
+                                <img alt="Connect with Strava" src="./images/connections/btn_strava_connectwith_orange.svg"/>
+                            </view-action>
+
+                            <view-action
+                                id="button--strava--connect"
+                                action=":strava:disconnect"
+                                topic=":oauth">
+                                <button class="capsule-button delete">
+                                    Disconnect
+                                </button>
+                            </view-action>
+                        </section>
+                    </o-auth>
 
                     <h2 class="section-stack-header">About</h2>
 
@@ -2039,7 +2069,11 @@
                 <path d="M11.8001 22C9.52533 21.4133 7.64387 20.0833 6.15574 18.01C4.66762 15.9367 3.92684 13.6333 3.93339 11.1V5L11.8001 2L19.6669 5V11.1C19.6669 13.6333 18.9261 15.9367 17.4445 18.01C15.9629 20.0833 14.0815 21.4133 11.8001 22Z" fill="white"/>
             </symbol>
 
-            <symbol id="icon--sync" viewBox="0 0 24 24">
+            <symbol id="icon--upload" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M10.8167 16V7.85L8.26005 10.45L6.88337 9L11.8001 4L16.7168 9L15.3401 10.45L12.7834 7.85V16H10.8167ZM5.90003 20C5.36247 20 4.9003 19.8033 4.51352 19.41C4.12674 19.0167 3.93335 18.5467 3.93335 18V15H5.90003V18H17.7001V15H19.6668V18C19.6668 18.5467 19.4734 19.0167 19.0866 19.41C18.6999 19.8033 18.2377 20 17.7001 20H5.90003Z" fill="white"/>
+            </symbol>
+
+            <symbol id="icon--sync"  width="24" height="24" viewBox="0 0 24 24">
                 <path d="M3.93335 20V18H6.63754L6.2442 17.65C5.43786 16.8367 4.85113 15.95 4.48402 14.99C4.11691 14.03 3.93335 13.05 3.93335 12.05C3.93335 10.1967 4.47746 8.55 5.5657 7.11C6.65393 5.67 8.07649 4.71667 9.8334 4.25V6.35C8.65339 6.78333 7.70282 7.52 6.98171 8.56C6.26059 9.6 5.90003 10.7633 5.90003 12.05C5.90003 12.8033 6.04098 13.5333 6.32287 14.24C6.60476 14.9467 7.03743 15.6 7.62088 16.2L7.86671 16.45V14H9.8334V20H3.93335ZM13.7668 19.75V17.65C14.9468 17.2167 15.8973 16.48 16.6185 15.44C17.3396 14.4 17.7001 13.2367 17.7001 11.95C17.7001 11.1967 17.5592 10.4667 17.2773 9.76C16.9954 9.05333 16.5627 8.4 15.9793 7.8L15.7334 7.55V10H13.7668V4H19.6668V6H16.9626L17.356 6.35C18.1557 7.17 18.7425 8.05667 19.1161 9.01C19.4898 9.96333 19.6734 10.9433 19.6668 11.95C19.6668 13.8033 19.1227 15.45 18.0345 16.89C16.9462 18.33 15.5237 19.2833 13.7668 19.75Z" fill="white"/>
             </symbol>
 

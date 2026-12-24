@@ -7,6 +7,7 @@ function Intervals(args = {}) {
     const serviceName = OAuthService.intervals;
     const api_uri = config.get().API_URI;
     const pwa_uri = config.get().PWA_URI;
+    const intervals_uri = config.get().INTERVALS_URI;
     let intervals_client_id = config.get().INTERVALS_CLIENT_ID;
 
     const update = function() {
@@ -20,7 +21,7 @@ function Intervals(args = {}) {
         stateParam.store(state);
 
         const url =
-              'https://intervals.icu/oauth/authorize' +
+              `${intervals_uri}/oauth/authorize` +
               '?' +
               new URLSearchParams({
                   client_id: intervals_client_id,
@@ -223,6 +224,7 @@ function Intervals(args = {}) {
     //     weight: Int,
     //     icu_weight: Int,
     //     icu_weight_sync: String,
+    //     icu_resting_hr: String,
     //     sportSettings: [{
     //         types: [String],
     //         ftp: Int,
@@ -233,10 +235,13 @@ function Intervals(args = {}) {
     // }
     // ->
     // { weight: Int, ftp: Int }
-    function athleteToSettings(athlete = {}, defaults = {weight: 0, ftp: 0}) {
+    function athleteToSettings(athlete = {}, defaults = {weight: 0, ftp: 0, hrResting: 0, hrMax: 0, hrThreshold: 0}) {
         const sportSettings = athlete.sportSettings ?? [];
         const weight = athlete.weight ?? athlete.icu_weight ?? defaults.weight;
+        const hrResting = athlete.icu_resting_hr ?? defaults.hrResting;
         let ftp = defaults.ftp;
+        let hrMax = defaults.hrMax;
+        let hrThreshold = defaults.hrThreshold;
 
         let rideSetting;
         let virtualRideSetting;
@@ -256,14 +261,18 @@ function Intervals(args = {}) {
 
         if(virtualRideSetting) {
             ftp = virtualRideSetting.indoor_ftp ?? virtualRideSetting.ftp ?? defaults.ftp;
-            return {weight, ftp};
+            hrThreshold = virtualRideSetting.lthr;
+            hrMax = virtualRideSetting.max_hr;
+            return {weight, ftp, hrResting, hrThreshold, hrMax};
         }
         if(rideSetting) {
             ftp = rideSetting.indoor_ftp ?? rideSetting.ftp ?? 0;
-            return {weight, ftp};
+            hrThreshold = rideSetting.lthr;
+            hrMax = rideSetting.max_hr;
+            return {weight, ftp, hrResting, hrThreshold, hrMax};
         }
 
-        return {weight, ftp};
+        return {weight, ftp, hrResting, hrThreshold, hrMax};
     }
 
     async function getAthlete() {
@@ -277,6 +286,7 @@ function Intervals(args = {}) {
         //     weight: Int,
         //     icu_weight: Int,
         //     icu_weight_sync: String,
+        //     icu_resting_hr: String,
         //     sportSettings: [{
         //         types: [String]
         //         ftp: Int,

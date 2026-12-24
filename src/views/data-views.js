@@ -1616,18 +1616,18 @@ class NavigationStack extends HTMLElement {
 
         this.tabs = {
             settings: {
-                $view: document.querySelector(`#view--settings`),
-                $link: document.querySelector(`#link--settings`),
-                children: {
-                    settings: {
-                        $view: document.querySelector(`#view--settings-settings`),
-                        $link: document.querySelector(`#link--settings-settings`),
-                    },
-                    profile: {
-                        $view: document.querySelector(`#view--settings-profile`),
-                        $link: document.querySelector(`#link--settings-profile`),
-                    }
-                }
+                // $view: document.querySelector(`#view--settings`),
+                // $link: document.querySelector(`#link--settings`),
+                // children: {
+                //     settings: {
+                //         $view: document.querySelector(`#view--settings-settings`),
+                //         $link: document.querySelector(`#link--settings-settings`),
+                //     },
+                //     profile: {
+                //         $view: document.querySelector(`#view--settings-profile`),
+                //         $link: document.querySelector(`#link--settings-profile`),
+                //     }
+                // }
             },
             home: {
                 $view: document.querySelector(`#view--home`),
@@ -1674,14 +1674,14 @@ class NavigationStack extends HTMLElement {
             return;
         }
 
-        if(action === 'settings:settings') {
-            this.switch('settings', this.tabs.settings.children);
-            return;
-        }
-        if(action === 'settings:profile') {
-            this.switch('profile', this.tabs.settings.children);
-            return;
-        }
+        // if(action === 'settings:settings') {
+        //     this.switch('settings', this.tabs.settings.children);
+        //     return;
+        // }
+        // if(action === 'settings:profile') {
+        //     this.switch('profile', this.tabs.settings.children);
+        //     return;
+        // }
 
         if(action === 'workouts:workouts') {
             this.switch('workouts', this.tabs.workouts.children);
@@ -1715,6 +1715,21 @@ class NavigationStack extends HTMLElement {
 }
 
 customElements.define('navigation-stack', NavigationStack);
+
+
+class SwitchToggle extends HTMLElement {
+
+    constructor() {
+        super();
+    }
+    connectedCallback() {
+        const self = this;
+        this.abortController = new AbortController();
+        this.signal = { signal: self.abortController.signal };
+    }
+}
+
+customElements.define('switch-toggle', SwitchToggle);
 
 
 // TODO:
@@ -1828,9 +1843,20 @@ class OAuth extends HTMLElement {
         this.signal = { signal: self.abortController.signal };
         this.services = {strava: false, intervals: false, trainingPeaks: false};
 
-        this.$stravaButton = self.querySelector('#strava--connect--button');
-        this.$intervalsButton = self.querySelector('#intervals--connect--button');
-        this.$tpButton = self.querySelector('#tp--connect--button');
+        // sections
+        this.$intervalsSectionGuest = self.querySelector('#connection--intervals--guest');
+        this.$intervalsSectionUser = self.querySelector('#connection--intervals--user');
+        this.$stravaSectionGuest = self.querySelector('#connection--strava--guest');
+        this.$stravaSectionUser = self.querySelector('#connection--strava--user');
+
+        // connection buttons
+        this.$intervalsConnectButton = self.querySelector('#button--intervals--connect');
+        this.$stravaConnectButton = self.querySelector('#button--strava--connect');
+        this.$tpConnectButton = self.querySelector('#button--tp--connect');
+        // disconnect buttons
+        this.$intervalsDisconnectButton = self.querySelector('#button--intervals--connect');
+        this.$stravaDisconnectButton = self.querySelector('#button--strava--connect');
+        this.$tpDisconnectButton = self.querySelector('#button--tp--connect');
 
         xf.sub('action:oauth', self.onAction.bind(this), this.signal);
         xf.sub('db:services', self.onServices.bind(this), this.signal);
@@ -1844,7 +1870,7 @@ class OAuth extends HTMLElement {
     }
     onAction(action) {
         const self = this;
-        console.log(action);
+        console.log(`oauth ${action}`);
 
         let service = action.split(':')[1];
 
@@ -1862,14 +1888,12 @@ class OAuth extends HTMLElement {
         }
     }
     render(services) {
-        if(exists(this.$stravaButton)) {
-            this.$stravaButton.textContent = services.strava ? 'Disconnect' : 'Connect';
-        }
-        if(exists(this.$intervalsButton)) {
-            this.$intervalsButton.textContent = services.intervals ? 'Disconnect' : 'Connect';
-        }
-        if(exists(this.$tpButton)) {
-            this.$tpButton.textContent = services.trainingPeaks ? 'Disconnect' : 'Connect';
+        if(services.strava) {
+            this.$stravaConnectButton.classList.remove('active');
+            this.$stravaDisconnectButton.classList.add('active');
+        } else {
+            this.$stravaConnectButton.classList.add('active');
+            this.$stravaDisconnectButton.classList.remove('active');
         }
     }
 }
@@ -2116,7 +2140,7 @@ class CompatibilityCheck extends HTMLElement {
 
 customElements.define('compatibility-check', CompatibilityCheck);
 
-class AccountBadge extends HTMLElement {
+class AccountIdentifier extends HTMLElement {
     constructor() {
         super();
     }
@@ -2124,8 +2148,8 @@ class AccountBadge extends HTMLElement {
         this.abortController = new AbortController();
         this.signal = { signal: this.abortController.signal };
 
-        this.$image = this.querySelector('#account--badge');
-        this.$identifier = this.querySelector('#account--identifier');
+        // this.$image = this.querySelector('#account--badge');
+        // this.$identifier = this.querySelector('.account--identifier');
 
         xf.sub('db:account', this.onAccount.bind(this), this.signal);
     }
@@ -2140,12 +2164,13 @@ class AccountBadge extends HTMLElement {
         const text = String(identifier).trim();
         const letter = equals(text, '') ? '' : text.slice(0, 1);
 
-        this.$identifier.textContent = text;
-        this.$image.textContent = letter;
+        this.textContent = text;
+        // this.$identifier.textContent = text;
+        // this.$image.textContent = letter;
     }
 }
 
-customElements.define('account-badge', AccountBadge);
+customElements.define('account-identifier', AccountIdentifier);
 
 export {
     DataView,
@@ -2185,5 +2210,5 @@ export {
     ViewAction,
     BatteryLevel,
 
-    AccountBadge,
+    AccountIdentifier,
 }

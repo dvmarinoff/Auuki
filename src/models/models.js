@@ -485,6 +485,46 @@ class HeartRateMax extends Model {
     }
 }
 
+class HeartRateThreshold extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: parseInt,
+        };
+        self.state       = self.default;
+        self.min         = args.min ?? 100;
+        self.max         = args.max ?? 200;
+        self.storage     = args.storage(storageModel);
+    }
+    defaultValue() { return 170; }
+    defaultIsValid(value) {
+        const self = this;
+        return Number.isInteger(value) && inRange(self.min, self.max, value);
+    }
+}
+
+class HeartRateResting extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: parseInt,
+        };
+        self.state       = self.default;
+        self.min         = args.min ?? 29;
+        self.max         = args.max ?? 100;
+        self.storage     = args.storage(storageModel);
+    }
+    defaultValue() { return 50; }
+    defaultIsValid(value) {
+        const self = this;
+        return Number.isInteger(value) && inRange(self.min, self.max, value);
+    }
+}
+
 class TrainingZones {
     #heartRateMaxModel = {}
     #heartRateMax = 0;
@@ -1217,6 +1257,15 @@ class Planned {
             if(response.ftp > 0) {
                 xf.dispatch('ui:ftp-set', response.ftp);
             }
+            if(response.hrMax > 0) {
+                xf.dispatch('ui:heartRateMax-set', response.hrMax);
+            }
+            if(response.hrThreshold > 0) {
+                xf.dispatch('ui:heartRateThreshold-set', response.hrThreshold);
+            }
+            if(response.hrResting > 0) {
+                xf.dispatch('ui:heartRateResting-set', response.hrResting);
+            }
         }
     }
 }
@@ -1945,6 +1994,8 @@ const page = new Page({prop: 'page'});
 
 const ftp = new FTP({prop: 'ftp', storage: LocalStorageItem});
 const heartRateMax = new HeartRateMax({prop: 'heartRateMax', storage: LocalStorageItem});
+const heartRateThreshold = new HeartRateThreshold({prop: 'heartRateThreshold', storage: LocalStorageItem});
+const heartRateResting = new HeartRateResting({prop: 'heartRateResting', storage: LocalStorageItem});
 const weight = new Weight({prop: 'weight', storage: LocalStorageItem});
 const autoStart = new AutoStart({prop: 'autoStart', storage: LocalStorageItem});
 const autoPause = new AutoPause({prop: 'autoPause', storage: LocalStorageItem});
@@ -2008,6 +2059,8 @@ let models = {
     page,
     ftp,
     heartRateMax,
+    heartRateThreshold,
+    heartRateResting,
     weight,
     autoStart,
     autoPause,

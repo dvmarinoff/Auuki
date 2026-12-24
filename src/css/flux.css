@@ -2371,7 +2371,12 @@ capsule-option {
     }
 }
 
-.connection-intervals {
+.account--identifier {
+    color: var(--white);
+    font-weight: 700;
+}
+
+.connection-intervals, .connection-strava {
     &.guest {
         display: flex;
         align-items: center;
@@ -2390,13 +2395,80 @@ capsule-option {
             }
         }
 
-        img {
-            width: 24px;
-            height: 24px;
-        }
-
         button {
             margin-left: auto;
+        }
+    }
+
+    &.user {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+
+        .connectin--logo {
+            height: 32px;
+        }
+
+        article {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+
+            text-align: left;
+
+            .connection--option {
+                min-width: 320px;
+                gap: 12px;
+
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+            }
+
+            svg {
+                width: 24px;
+                height: 24px;
+                fill: var(--white);
+            }
+            p {
+                font-size: 14px;
+                font-weight: 700;
+                color: var(--white);
+            }
+            switch-toggle {
+                margin-left: auto;
+            }
+        }
+    }
+}
+
+switch-toggle {
+    width: 48px;
+    height: 24px;
+    border-radius: 24px;
+
+    display: block;
+    position: relative;
+    background-color: var(--gray);
+
+    .toggle {
+        top: 2px;
+        left: 2px;
+        width: 32px;
+        height: 20px;
+        border-radius: 24px;
+
+        position: absolute;
+        z-index: 1;
+        background-color: var(--white);
+    }
+
+    &.active {
+        background-color: #34c759;
+
+        .toggle {
+            left: 14px;
         }
     }
 }
@@ -2441,7 +2513,7 @@ dialog {
 
 dialog::backdrop {
     background: var(--black);
-    opacity: 0.8;
+    opacity: 0.9;
     backdrop-filter: blur(2px);
 }
 
@@ -2510,8 +2582,9 @@ dialog::backdrop {
     /* } */
 }
 
-view-action {
+view-action, profile, o-auth  {
     display: contents;
+    cursor: pointer;
 }
 
 
