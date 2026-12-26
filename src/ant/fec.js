@@ -1,5 +1,5 @@
 import { equals, existance, curry2, xor,
-         nthBit, nthBitToBool } from '../functions.js';
+         nthBit, nthBitToBool, toNumber } from '../functions.js';
 import { format } from '../utils.js';
 import { DataPage } from './common.js';
 
@@ -171,6 +171,8 @@ function DataPage51(args = {}) {
 
     const definitions = {
         grade: {
+            // Percent on the hill. encodeField adds the 200% offset, so a min
+            // of 0 would clamp every downhill to flat (raw 20000).
             resolution: 0.01, unit: '%', min: -200, max: 200, invalid: 0xFFFF, default: 0, offset: 200
         },
         crr: {
@@ -403,8 +405,8 @@ function Capabilities() {
         const virtualSpeed = existance(args.virtualSpeed, defaults.virtualSpeed);
 
         return hrDataSourceToNumber(hrDataSource) +
-               (+(distance) << 2) +
-               (+(virtualSpeed) << 3);
+               (toNumber(distance) << 2) +
+               (toNumber(virtualSpeed) << 3);
     }
 
     function decode(bitField) {

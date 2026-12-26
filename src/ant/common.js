@@ -66,11 +66,12 @@ function CommonPage70(args = {}) {
     const length = data.length;
 
     function encode(args = {}) {
-        const slaveSerialNumber     = args.slaveSerialNumber ?? 0xFF;
-        const descriptor            = args.descriptor ?? 0xFFFF;
+
+        const slaveSerialNumber = args.slaveSerialNumber ?? 0xFF;
+        const descriptor = args.descriptor ?? 0xFFFF;
         const requestedTransmission = args.requestedTransmission ?? 0b00000001;
-        const requestedPageNumber   = args.requestedPageNumber ?? 0x47;
-        const commandType           = args.commandType ?? 0x01;
+        const requestedPageNumber = args.requestedPageNumber ?? 0x47;
+        const commandType = args.commandType ?? 0x01;
 
         const buffer = new ArrayBuffer(length);
         const view   = new DataView(buffer);
@@ -86,12 +87,12 @@ function CommonPage70(args = {}) {
     }
 
     function decode(dataview) {
-        const dataPage              = dataview.getUint8( 0, true);
-        const slaveSerialNumber     = dataview.getUint16(1, true);
-        const descriptor            = dataview.getUint16(3, true);
-        const requestedTransmission = dataview.getUint8( 5, true);
-        const requestedPageNumber   = dataview.getUint8( 6, true);
-        const commandType           = dataview.getUint8( 7, true);
+        const dataPage = dataview.getUint8(0, true);
+        const slaveSerialNumber = dataview.getUint16(1, true);
+        const descriptor = dataview.getUint16(3, true);
+        const requestedTransmission = dataview.getUint8(5, true);
+        const requestedPageNumber = dataview.getUint8(6, true);
+        const commandType = dataview.getUint8(7, true);
 
         return {
             dataPage,
@@ -142,10 +143,10 @@ function CommonPage71(args = {}) {
     }
 
     function decode(dataview) {
-        const dataPage       = dataview.getUint8( 0, true);
-        const lastCommandId  = dataview.getUint8( 1, true);
-        const sequenceNumber = dataview.getUint8( 2, true);
-        const status         = dataview.getUint8( 3, true);
+        const dataPage       = dataview.getUint8(0, true);
+        const lastCommandId  = dataview.getUint8(1, true);
+        const sequenceNumber = dataview.getUint8(2, true);
+        const status         = dataview.getUint8(3, true);
         const data           = dataview.getUint32(4, true);
 
         return {
@@ -172,3 +173,4 @@ const common = {
 };
 
 export { DataPage, common };
+

@@ -1,7 +1,5 @@
-import { equals, existance, curry2, setUint24LE, getUint24LE,
-         xor, nthBit, nthBitToBool } from '../functions.js';
+import { equals, existance, curry2, setUint24LE, getUint24LE } from '../functions.js';
 import { ids, channelTypes, keys, } from './constants.js';
-import { format } from '../utils.js';
 import { DataPage } from './common.js';
 
 function HRDataPage(spec = {}) {

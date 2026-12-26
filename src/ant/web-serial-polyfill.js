@@ -98,38 +98,34 @@ class UsbEndpointUnderlyingSource {
     *
     * @param {ReadableStreamDefaultController} controller
     */
-    pull(controller) {
-        (async () => {
-            let chunkSize;
-            if (controller.desiredSize) {
-                const d = controller.desiredSize / this.endpoint_.packetSize;
-                chunkSize = Math.ceil(d) * this.endpoint_.packetSize;
-            } else {
-                chunkSize = this.endpoint_.packetSize;
-            }
+    async pull(controller) {
+        const desired = controller.desiredSize;
+        const chunkSize = (typeof desired === 'number' && desired > 0)
+            ? desired
+            : this.endpoint_.packetSize;
 
-            try {
+        try {
+            // Stay inside this pull across a zero-length packet. Returning
+            // here would leave a waiting reader with no further pull.
+            while (true) {
                 const result = await this.device_.transferIn(this.endpoint_.endpointNumber, chunkSize);
 
                 if (result.status != 'ok') {
-                    console.log(`:serial-polyfill :usb :error: ${result.status}`);
                     controller.error(`USB error: ${result.status}`);
                     this.onError_();
+                    return;
                 }
 
-                if(result.data?.buffer) {
-                    const chunk = new Uint8Array(
-                        result.data.buffer,
-                        result.data.byteOffset,
-                        result.data.byteLength
-                    );
+                if (result.data && result.data.byteLength > 0) {
+                    const chunk = new Uint8Array(result.data.buffer, result.data.byteOffset, result.data.byteLength);
                     controller.enqueue(chunk);
+                    return;
                 }
-            } catch (error) {
-                controller.error(error.toString());
-                this.onError_();
-            }}
-        )();
+            }
+        } catch (error) {
+            controller.error(error.toString());
+            this.onError_();
+        }
     }
 }
 
@@ -191,14 +187,8 @@ class SerialPort {
             break: false,
         };
         this.device_ = device;
-        this.controlInterface_ = findInterface(
-            this.device_,
-            this.polyfillOptions_.usbControlInterfaceClass
-        );
-        this.transferInterface_ = findInterface(
-            this.device_,
-            this.polyfillOptions_.usbTransferInterfaceClass
-        );
+        this.controlInterface_ = findInterface(this.device_, this.polyfillOptions_.usbControlInterfaceClass);
+        this.transferInterface_ = findInterface(this.device_, this.polyfillOptions_.usbTransferInterfaceClass);
         this.inEndpoint_ = findEndpoint(this.transferInterface_, 'in');
         this.outEndpoint_ = findEndpoint(this.transferInterface_, 'out');
     }
@@ -211,14 +201,8 @@ class SerialPort {
     get readable() {
         if (!this.readable_ && this.device_.opened) {
             this.readable_ = new ReadableStream(
-                new UsbEndpointUnderlyingSource(
-                    this.device_,
-                    this.inEndpoint_,
-                    () => { this.readable_ = null; }
-                ),
-                new ByteLengthQueuingStrategy({
-                    highWaterMark: this.serialOptions_.bufferSize ?? kDefaultBufferSize
-                })
+                new UsbEndpointUnderlyingSource(this.device_, this.inEndpoint_, () => { this.readable_ = null; }),
+                new ByteLengthQueuingStrategy({highWaterMark: this.serialOptions_.bufferSize ?? kDefaultBufferSize})
             );
         }
         return this.readable_;
@@ -232,14 +216,8 @@ class SerialPort {
     get writable() {
         if (!this.writable_ && this.device_.opened) {
             this.writable_ = new WritableStream(
-                new UsbEndpointUnderlyingSink(
-                    this.device_,
-                    this.outEndpoint_,
-                    () => { this.writable_ = null; }
-                ),
-                new ByteLengthQueuingStrategy({
-                    highWaterMark: this.serialOptions_.bufferSize ?? kDefaultBufferSize
-                })
+                new UsbEndpointUnderlyingSink(this.device_, this.outEndpoint_, () => { this.writable_ = null; }),
+                new ByteLengthQueuingStrategy({highWaterMark: this.serialOptions_.bufferSize ?? kDefaultBufferSize})
             );
         }
 
@@ -271,7 +249,7 @@ class SerialPort {
             }
 
             // await this.setLineCoding();
-            await this.setSignals({dataTerminalReady: true});
+            // await this.setSignals({dataTerminalReady: true});
         } catch (error) {
             if (this.device_.opened) {
                 await this.device_.close();
@@ -297,14 +275,15 @@ class SerialPort {
             promises.push(this.writable_.abort());
         }
 
-        await Promise.all(promises);
+        try {
+            await Promise.all(promises);
+        } finally {
+            this.readable_ = null;
+            this.writable_ = null;
 
-        this.readable_ = null;
-        this.writable_ = null;
-
-        if (this.device_.opened) {
-            await this.setSignals({dataTerminalReady: false, requestToSend: false});
-            await this.device_.close();
+            if (this.device_.opened) {
+                await this.device_.close();
+            }
         }
     }
 
@@ -340,15 +319,12 @@ class SerialPort {
     async setSignals(signals) {
         this.outputSignals_ = {...this.outputSignals_, ...signals};
 
-        if (signals.dataTerminalReady !== undefined ||
-            signals.requestToSend !== undefined) {
+        if (signals.dataTerminalReady !== undefined || signals.requestToSend !== undefined) {
         // The Set_Control_Line_State command expects a bitmap containing the
         // values of all output signals that should be enabled or disabled.
         //
         // Ref: USB CDC specification version 1.1 §6.2.14.
-            const value =
-                  (this.outputSignals_.dataTerminalReady ? (1 << 0) : 0) |
-                  (this.outputSignals_.requestToSend     ? (1 << 1) : 0);
+        const value = (this.outputSignals_.dataTerminalReady ? 1 << 0 : 0) | (this.outputSignals_.requestToSend ? 1 << 1 : 0);
 
             await this.device_.controlTransferOut({
                 'requestType': 'class',
@@ -456,12 +432,8 @@ class SerialPort {
         const view = new DataView(buffer);
 
         view.setUint32(0, this.serialOptions_.baudRate, true);
-        view.setUint8(4, kStopBitsIndexMapping.indexOf(
-            this.serialOptions_.stopBits ?? kDefaultStopBits
-        ));
-        view.setUint8(5, kParityIndexMapping.indexOf(
-            this.serialOptions_.parity ?? kDefaultParity
-        ));
+        view.setUint8(4, kStopBitsIndexMapping.indexOf(this.serialOptions_.stopBits ?? kDefaultStopBits));
+        view.setUint8(5, kParityIndexMapping.indexOf(this.serialOptions_.parity ?? kDefaultParity));
         view.setUint8(6, this.serialOptions_.dataBits ?? kDefaultDataBits);
 
         const result = await this.device_.controlTransferOut({
@@ -554,4 +526,4 @@ class Serial {
 /* an object to be used for starting the serial workflow */
 const serialPolyfill = new Serial();
 
-export { SerialPort, serialPolyfill };
+export { SerialPort, serialPolyfill, UsbEndpointUnderlyingSource };

@@ -1,5 +1,5 @@
-import { equals, exists, existance, isUndefined,
-         dataviewToArray, nthBitToBool, xor } from '../functions.js';
+import { equals, exists, existance, dataviewToArray,
+         nthBitToBool, xor } from '../functions.js';
 import { ids, events, channelTypes, values, keys } from './constants.js';
 
 function Message(args = {}) {
@@ -558,7 +558,7 @@ function RequestMessage(args = {}) {
         // 0x00 – Request Advanced Burst Capabilities
         // 0x01 – Request Advanced Burst Current Configuration
 
-        let param = channelNumber;
+        const param = channelNumber;
         if(subMessageId) param = subMessageId;
 
         const buffer = new ArrayBuffer(length);
@@ -977,7 +977,10 @@ function Data(args = {}) {
 
     function channelIdDecoder(dataview) {
         const deviceNumber     = dataview.getUint16(13, true);
-        const deviceType       = dataview.getUint8(15, true);
+        // Bit 7 is the pairing flag. The type number is the lower 7 bits.
+        // Keeping the flag makes a heart-rate strap look like type 248,
+        // and the pair check (120 or 17) then ignores the row.
+        const deviceType       = dataview.getUint8(15, true) & 0x7F;
         const transmissionType = dataview.getUint8(16, true);
 
         return {
@@ -1603,3 +1606,4 @@ export {
     Message,
     utils,
 };
+

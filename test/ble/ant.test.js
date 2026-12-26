@@ -2,14 +2,14 @@
  * @jest-environment jsdom
  */
 
-jest.mock('../../../WebANT/src/ant.js', () => ({
+jest.mock('../../src/ant/ant.js', () => ({
     createAnt: function () {
         throw new Error('tests pass their own session');
     },
 }));
 
 import { xf } from '../../src/functions.js';
-import { startAnt } from '../../src/ble/ant.js';
+import { startAnt } from '../../src/ant/reactive-connectable.js';
 
 function fakeAnt() {
     const calls = [];

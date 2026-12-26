@@ -2,7 +2,7 @@ import { xf } from './functions.js';
 import './db.js';
 import './views/views.js';
 import './ble/devices.js';
-import { startAnt } from './ble/ant.js';
+import { startAnt } from './ant/reactive-connectable.js';
 import './ble/obc/controls.js';
 import './watch.js';
 import './course.js';

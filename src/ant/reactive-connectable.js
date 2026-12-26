@@ -1,7 +1,7 @@
 import { xf, equals, exists } from '../functions.js';
 import { models } from '../models/models.js';
-import { ControlMode } from './enums.js';
-import { createAnt } from '../../../WebANT/src/ant.js';
+import { ControlMode } from '../ble/enums.js';
+import { createAnt } from './ant.js';
 
 const trainerId = 'ant:controllable';
 const heartId = 'ant:hrm';
