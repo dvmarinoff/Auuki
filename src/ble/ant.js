@@ -25,6 +25,7 @@ function startAnt(args = {}) {
         onMeasurement(role, data) { bridge.onMeasurement(role, data); },
         onControl(role, result) { bridge.onControl(role, result); },
     });
+    hideUnsupported(ant);
     bridge = attach(ant);
 
     return {
@@ -35,6 +36,19 @@ function startAnt(args = {}) {
         onDevice: bridge.onDevice,
         onMeasurement: bridge.onMeasurement,
     };
+}
+
+function hideUnsupported(ant) {
+    if(!ant.isAvailable || ant.isAvailable()) return;
+    const selectors = ['#switch-ant-driver', '#ant-trainer-settings', '#ant-hrm-settings'];
+    for(let i = 0; i < selectors.length; i++) {
+        const node = document.querySelector(selectors[i]);
+        if(!node) continue;
+        node.classList.add('ant-not-supported');
+    }
+    const stick = document.querySelector('#switch-ant-driver');
+    const row = stick && stick.closest('.protocol-settings');
+    if(row) row.classList.add('ant-not-supported');
 }
 
 function attach(ant) {

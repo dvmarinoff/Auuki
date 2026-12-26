@@ -107,6 +107,47 @@ test('the ANT adapter follows the selected source', () => {
     }
 });
 
+test('ANT controls stay hidden when the browser cannot open a stick', () => {
+    document.body.innerHTML = [
+        '<div class="protocol-settings"><div id="switch-ant-driver"></div></div>',
+        '<div id="ant-trainer-settings"></div>',
+        '<div id="ant-hrm-settings"></div>',
+    ].join('');
+    const ant = fakeAnt();
+    ant.isAvailable = function () { return false; };
+    const session = startAnt({ createAnt: function () { return ant; } });
+
+    try {
+        expect(document.querySelector('#switch-ant-driver').classList.contains('ant-not-supported')).toBe(true);
+        expect(document.querySelector('.protocol-settings').classList.contains('ant-not-supported')).toBe(true);
+        expect(document.querySelector('#ant-trainer-settings').classList.contains('ant-not-supported')).toBe(true);
+        expect(document.querySelector('#ant-hrm-settings').classList.contains('ant-not-supported')).toBe(true);
+    } finally {
+        session.stop();
+        document.body.innerHTML = '';
+    }
+});
+
+test('ANT controls stay on screen when the browser can open a stick', () => {
+    document.body.innerHTML = [
+        '<div class="protocol-settings"><div id="switch-ant-driver"></div></div>',
+        '<div id="ant-trainer-settings"></div>',
+        '<div id="ant-hrm-settings"></div>',
+    ].join('');
+    const ant = fakeAnt();
+    ant.isAvailable = function () { return true; };
+    const session = startAnt({ createAnt: function () { return ant; } });
+
+    try {
+        expect(document.querySelector('#switch-ant-driver').classList.contains('ant-not-supported')).toBe(false);
+        expect(document.querySelector('#ant-trainer-settings').classList.contains('ant-not-supported')).toBe(false);
+        expect(document.querySelector('#ant-hrm-settings').classList.contains('ant-not-supported')).toBe(false);
+    } finally {
+        session.stop();
+        document.body.innerHTML = '';
+    }
+});
+
 test('a trainer target is ignored when control belongs to Bluetooth', () => {
     const ant = fakeAnt();
     const session = startAnt({ createAnt: function () { return ant; } });
