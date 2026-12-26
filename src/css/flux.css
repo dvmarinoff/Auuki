@@ -2057,6 +2057,10 @@ navigation-action {
     display: grid;
     margin: 0 auto;
 
+    &.hidden {
+        display: none;
+    }
+
     p.or {
         text-align: center;
     }
@@ -2377,6 +2381,14 @@ capsule-option {
 }
 
 .connection-intervals, .connection-strava {
+
+    &.guest.hidden, &.user.hidden {
+        display: none;
+    }
+
+    article p {
+        max-width: 224px;
+    }
     &.guest {
         display: flex;
         align-items: center;
@@ -3002,7 +3014,8 @@ battery-level {
 
 #forgot--msg,
 #register--msg,
-#login--msg {
+#login--msg,
+#delete--msg {
     font-size: 1.4em;
     padding: 1em;
 
@@ -3018,7 +3031,8 @@ battery-level {
 }
 #forgot--msg:empty,
 #register--msg:empty,
-#login--msg:empty {
+#login--msg:empty,
+#delete--msg:empty {
     display: none;
     padding: 0;
 }

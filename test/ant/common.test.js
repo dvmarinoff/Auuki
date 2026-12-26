@@ -1,6 +1,8 @@
 import { equals, dataviewToArray, nthBitToBool, xor } from '../../src/functions.js';
 import { ids, events, channelTypes, values, keys } from '../../src/ant/constants.js';
 import { DataPage, common } from '../../src/ant/common.js';
+import { fec } from '../../src/ant/fec.js';
+import { hr } from '../../src/ant/hr.js';
 
 global.console = {
     log: jest.fn(),
@@ -144,6 +146,55 @@ describe('Data Page 71 - Command Status', () => {
                 // data2: 0,
                 // data3: 0,
             });
+        });
+    });
+});
+
+describe('Data Page 80 - Manufacturer\'s Identification', () => {
+    const tacx = {
+        hardwareRevision: 3,
+        manufacturerId: 89,
+        modelNumber: 2800,
+    };
+
+    function viewFrom(bytes) {
+        return new DataView(new Uint8Array(bytes).buffer);
+    }
+
+    describe('encode', () => {
+        test('default', () => {
+            const msg = common.commonPage80.encode();
+            expect(dataviewToArray(msg)).toEqual([80, 255, 255, 0, 0, 0, 0, 0]);
+        });
+
+        test('manufacturer and model', () => {
+            const msg = common.commonPage80.encode(tacx);
+            expect(dataviewToArray(msg)).toEqual([80, 255, 255, 3, 89, 0, 240, 10]);
+        });
+    });
+
+    describe('decode', () => {
+        test('round trip', () => {
+            const view = common.commonPage80.encode(tacx);
+            expect(common.commonPage80.decode(view)).toEqual({
+                dataPage: 80,
+                hardwareRevision: 3,
+                manufacturerId: 89,
+                modelNumber: 2800,
+            });
+        });
+
+        test('the page-change toggle does not hide the page', () => {
+            const view = viewFrom([80 | 0x80, 255, 255, 3, 89, 0, 240, 10]);
+            const expected = {
+                dataPage: 80,
+                hardwareRevision: 3,
+                manufacturerId: 89,
+                modelNumber: 2800,
+            };
+            expect(common.commonPage80.decode(view)).toEqual(expected);
+            expect(fec.decode(view)).toEqual(expected);
+            expect(hr.decode(view)).toEqual(expected);
         });
     });
 });

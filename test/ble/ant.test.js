@@ -148,6 +148,41 @@ test('ANT controls stay on screen when the browser can open a stick', () => {
     }
 });
 
+test('the trainer name starts as the radio id and then adds the manufacturer', () => {
+    const ant = fakeAnt();
+    const session = startAnt({ createAnt: function () { return ant; } });
+    const name = heard('ant:controllable:name');
+
+    try {
+        xf.dispatch('ant:search:pair', {
+            deviceNumber: 46731,
+            deviceType: 17,
+            transmissionType: 1,
+        });
+        session.onDevice('trainer', 'connected');
+        expect(name.values).toEqual(['46731']);
+
+        session.onMeasurement('trainer', {
+            manufacturerId: 89,
+            modelNumber: 2800,
+            hardwareRevision: 3,
+        });
+        expect(name.values).toEqual(['46731', 'Tacx 46731']);
+
+        session.onMeasurement('trainer', { manufacturerId: 0, power: 100 });
+        expect(name.values).toEqual(['46731', 'Tacx 46731']);
+
+        session.onDevice('trainer', 'disconnected');
+        expect(name.values).toEqual(['46731', 'Tacx 46731', '--']);
+
+        session.onMeasurement('trainer', { manufacturerId: 89 });
+        expect(name.values).toEqual(['46731', 'Tacx 46731', '--']);
+    } finally {
+        name.stop();
+        session.stop();
+    }
+});
+
 test('a trainer target is ignored when control belongs to Bluetooth', () => {
     const ant = fakeAnt();
     const session = startAnt({ createAnt: function () { return ant; } });

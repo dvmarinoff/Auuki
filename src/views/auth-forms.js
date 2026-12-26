@@ -36,12 +36,14 @@ class AuthForms extends HTMLElement {
                 $login: self.querySelector('#form--login'),
                 $forgot: self.querySelector('#form--forgot'),
                 $reset: self.querySelector('#form--reset'),
+                $delete: self.querySelector('#form--delete'),
 
                 dialog: {
                     $register: self.querySelector('#dialog--form--register'),
                     $login: self.querySelector('#dialog--form--login'),
                     $forgot: self.querySelector('#dialog--form--forgot'),
                     $reset: self.querySelector('#dialog--form--reset'),
+                    $delete: self.querySelector('#dialog--form--delete'),
                 },
                 turnstile: {
                     $login: self.querySelector('#cf-turnstile--login'),
@@ -52,6 +54,7 @@ class AuthForms extends HTMLElement {
                 $loginMsg: self.querySelector('#login--msg'),
                 $forgotMsg: self.querySelector('#forgot--msg'),
                 $resetMsg: self.querySelector('#reset--msg'),
+                $deleteMsg: self.querySelector('#delete--msg'),
             },
             $pwds: document.querySelectorAll('input[type="password"]'),
         };
@@ -64,14 +67,19 @@ class AuthForms extends HTMLElement {
         this.subForm('password', '$register', 'register');
         this.subForm('password', '$forgot', 'forgot');
         this.subForm('password', '$reset', 'reset');
+        this.subForm('password', '$delete', 'deleteAccount');
 
         for (const value of Object.values(this.el.password.dialog)) {
             value.addEventListener('close', () => {
                 this.removeTurnstile();
+                if(equals(value.id, 'dialog--form--delete')) {
+                    this.el.password.$delete.reset();
+                    this.clearDeleteNote();
+                }
             }, this.signal);
         }
 
-        xf.sub('action:auth', self.onAction.bind(this));
+        xf.sub('action:auth', self.onAction.bind(this), this.signal);
     }
     disconnectedCallback() {
         this.abortController.abort();
@@ -95,8 +103,36 @@ class AuthForms extends HTMLElement {
         if(equals(action, ':password:reset')) {
             return;
         }
+        if(equals(action, ':account:delete')) {
+            this.clearDeleteNote();
+            this.openDialog('delete');
+            return;
+        }
+        if(equals(action, ':password:delete-mismatch')) {
+            this.showDeleteNote('That password does not match.');
+            return;
+        }
+        if(equals(action, ':password:delete-limited')) {
+            this.showDeleteNote('Too many attempts. Wait a few minutes and try again.');
+            return;
+        }
+        if(equals(action, ':password:deleted')) {
+            this.closeDialogs();
+            return;
+        }
+        if(equals(action, ':error')) {
+            const $dialog = this.el.password.dialog.$delete;
+            if(exists($dialog) && $dialog.open) {
+                this.showDeleteNote('Could not delete the profile. Try again.');
+            }
+            return;
+        }
         if(equals(action, ':password:profile') || equals(action, ':form:dismiss')) {
             this.closeDialogs();
+        }
+
+        if(equals(action, ':account:logout')) {
+            this.model.logout();
         }
     }
 
@@ -114,6 +150,10 @@ class AuthForms extends HTMLElement {
         }
 
         this.removeTurnstile();
+        // Delete confirms the current password. It does not use a Turnstile check.
+        if(equals(name, 'delete')) {
+            return;
+        }
         if('turnstile' in window) {
             this.turnstileId = window.turnstile.render(`#cf-turnstile--${name}`, {
                 sitekey: this.model.turnstileSiteKey(),
@@ -144,16 +184,18 @@ class AuthForms extends HTMLElement {
         $form.addEventListener('submit', async (e) => {
             e.preventDefault();
             const formData = new FormData($form);
-            let cfTurnstileResponse;
-            if(('turnstile' in window) && exists(this.turnstileId)) {
-                cfTurnstileResponse = window.turnstile.getResponse(this.turnstileId);
+            if(!equals(method, 'deleteAccount')) {
+                let cfTurnstileResponse;
+                if(('turnstile' in window) && exists(this.turnstileId)) {
+                    cfTurnstileResponse = window.turnstile.getResponse(this.turnstileId);
+                }
+                if(!exists(cfTurnstileResponse) || empty(cfTurnstileResponse)) {
+                    this.showTurnstileWait(method);
+                    return;
+                }
+                this.clearTurnstileWait(method);
+                formData.append('cf-turnstile-response', cfTurnstileResponse);
             }
-            if(!exists(cfTurnstileResponse) || empty(cfTurnstileResponse)) {
-                this.showTurnstileWait(method);
-                return;
-            }
-            this.clearTurnstileWait(method);
-            formData.append('cf-turnstile-response', cfTurnstileResponse);
             const data = Object.fromEntries(formData);
 
             await models.api.auth[method]({data,});
@@ -176,6 +218,29 @@ class AuthForms extends HTMLElement {
         if(equals(method, 'forgot')) {
             return this.el.password.$forgotMsg;
         }
+        if(equals(method, 'deleteAccount')) {
+            return this.el.password.$deleteMsg;
+        }
+    }
+    showDeleteNote(text) {
+        const $msg = this.el.password.$deleteMsg;
+        if(!exists($msg)) {
+            return;
+        }
+        $msg.textContent = text;
+        $msg.classList.remove('success');
+        $msg.classList.remove('loading');
+        $msg.classList.add('fail');
+    }
+    clearDeleteNote() {
+        const $msg = this.el.password.$deleteMsg;
+        if(!exists($msg)) {
+            return;
+        }
+        $msg.textContent = '';
+        $msg.classList.remove('fail');
+        $msg.classList.remove('success');
+        $msg.classList.remove('loading');
     }
     showTurnstileWait(method) {
         const $msg = this.messageFor(method);

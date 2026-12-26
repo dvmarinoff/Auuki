@@ -945,7 +945,7 @@
 
                     <h2 class="section-stack-header">Connections</h2>
 
-                    <profile>
+                    <user-profile>
                         <section id="profile--guest" class="section profile">
                             <h3 class="section-header">Profile</h3>
                             <p>
@@ -971,7 +971,7 @@
                             </view-action>
                         </section>
 
-                        <section id="profile--user" class="section profile">
+                        <section id="profile--user" class="section profile hidden">
                             <h3 class="section-header">Profile</h3>
                             <p>
                                 You are logged in as
@@ -991,7 +991,7 @@
                                 </button>
                             </view-action>
                         </section>
-                    </profile>
+                    </user-profile>
 
                     <o-auth>
                         <section
@@ -1010,9 +1010,10 @@
                         </section>
 
                         <section
-                            id="connection--intervals--user"
-                            class="section connection-intervals user">
+                            id="connection--intervals--user--disconnected"
+                            class="section connection-intervals user disconnected hidden">
                             <img class="connectin--logo" alt="Intervals.icu" src="./images/connections/logo-intervals-big.svg"/>
+                            <p>Permissions</p>
                             <article class="connection--options">
                                 <div class="connection--option">
                                     <svg width="24" height="24">
@@ -1032,7 +1033,7 @@
                                     <p>Sync planned workouts</p>
                                     <switch-toggle
                                         id="toggle--connection--intervals--sync"
-                                        class="switch-toggle">
+                                        class="switch-toggle active">
                                         <div class="toggle"></div>
                                     </switch-toggle>
                                 </div>
@@ -1045,6 +1046,48 @@
                                     Connect
                                 </button>
                             </view-action>
+                        </section>
+
+                        <section
+                            id="connection--intervals--user--connected"
+                            class="section connection-intervals user connected hidden">
+                            <img class="connectin--logo" alt="Intervals.icu" src="./images/connections/logo-intervals-big.svg"/>
+                            <p>Features</p>
+                            <article class="connection--options">
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--upload" />
+                                    </svg>
+                                    <p>Upload activities automatically</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--upload"
+                                        class="switch-toggle active">
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--sync" />
+                                    </svg>
+                                    <p>Download planned workouts automatically</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--sync"
+                                        class="switch-toggle active">
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--sync" />
+                                    </svg>
+                                    <p>Update athelete settings automatically</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--sync"
+                                        class="switch-toggle active">
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                            </article>
 
                             <view-action
                                 id="button--intervals--disconnect"
@@ -1068,9 +1111,10 @@
                         </section>
 
                         <section
-                            id="connection--strava--user"
-                            class="section connection-strava user">
+                            id="connection--strava--user--disconnected"
+                            class="section connection-strava user disconnected hidden">
                             <img class="connectin--logo" alt="Powered by Strava" src="./images/connections/logo-strava-powered-by.svg"/>
+                            <p>Permissions</p>
                             <article class="connection--options">
                                 <div class="connection--option">
                                     <svg width="24" height="24">
@@ -1090,7 +1134,26 @@
                                 topic=":oauth">
                                 <img alt="Connect with Strava" src="./images/connections/btn_strava_connectwith_orange.svg"/>
                             </view-action>
+                        </section>
 
+                        <section
+                            id="connection--strava--user--connected"
+                            class="section connection-strava user disconnected hidden">
+                            <img class="connectin--logo" alt="Powered by Strava" src="./images/connections/logo-strava-powered-by.svg"/>
+                            <p>Features</p>
+                            <article class="connection--options">
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--upload" />
+                                    </svg>
+                                    <p>Upload activities automatically</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--upload"
+                                        class="switch-toggle active">
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                            </article>
                             <view-action
                                 id="button--strava--connect"
                                 action=":strava:disconnect"
@@ -1354,6 +1417,42 @@
                                 </view-action>
                             </form>
                         </dialog>
+
+                        <dialog id="dialog--form--delete">
+                            <form id="form--delete"
+                                class="profile--form modal--section active">
+                                <h2 class="form--header">Delete Account</h2>
+                                <p class="form--description">Enter your current password</p>
+                                <div class="form--input--group">
+                                    <div class="text--field only">
+                                        <div class="text--field--label">
+                                            Password
+                                        </div>
+                                        <input id="delete--password--input"
+                                            class="text--field--input"
+                                            name="password"
+                                            type="password"
+                                            maxlength="512"
+                                            placeholder="password"
+                                            value=""
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                                <div id="delete--msg" class="form--message"></div>
+                                <button id="delete--submit"
+                                        class="capsule-button primary"
+                                        type="submit">Delete</button>
+                                <div class="divider"></div>
+                                <view-action action=":form:dismiss" topic=":auth">
+                                    <button class="capsule-button link" type="button">
+                                        Cancel
+                                    </button>
+                                </view-action>
+                            </form>
+                        </dialog>
+
+
                     </auth-forms>
 
                 </div> <!-- section-stack end -->

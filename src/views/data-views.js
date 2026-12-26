@@ -1833,6 +1833,63 @@ class NavigationAction extends ViewAction {
 customElements.define('navigation-action', NavigationAction);
 
 
+class UserProfile extends HTMLElement {
+    constructor() {
+        super();
+    }
+    connectedCallback() {
+        const self = this;
+        this.abortController = new AbortController();
+        this.signal = { signal: self.abortController.signal };
+        this.account = {indentifier: ''};
+
+        // sections
+        this.$profileSectionGuest = self.querySelector('#profile--guest');
+        this.$profileSectionUser = self.querySelector('#profile--user');
+
+        xf.sub('action:oauth', self.onAction.bind(this), this.signal);
+        xf.sub('db:account', self.onAccount.bind(this), this.signal);
+    }
+    disconnectedCallback() {
+        this.abortController.abort();
+    }
+    onAccount(value) {
+        this.account = value;
+        this.render();
+    }
+    onAction(action) {
+        const self = this;
+        console.log(`:user-profile ${action}`);
+
+        // let service = action.split(':')[1];
+
+        // if(service === 'strava' ||
+        //    service === 'intervals' ||
+        //    service === 'trainingPeaks') {
+
+        //     console.log(this.services[service]);
+        //     if(this.services[service]) {
+        //         models.api[service].disconnect();
+        //     } else {
+        //         models.api[service].connect();
+        //     }
+        //     return;
+        // }
+    }
+    render() {
+        if(empty(this.account.identifier)) {
+            this.$profileSectionUser.classList.add('hidden');
+            this.$profileSectionGuest.classList.remove('hidden');
+        } else {
+            this.$profileSectionGuest.classList.add('hidden');
+            this.$profileSectionUser.classList.remove('hidden');
+        }
+    }
+}
+
+customElements.define('user-profile', UserProfile);
+
+
 class OAuth extends HTMLElement {
     constructor() {
         super();
@@ -1841,32 +1898,42 @@ class OAuth extends HTMLElement {
         const self = this;
         this.abortController = new AbortController();
         this.signal = { signal: self.abortController.signal };
+
+        this.account = {indentifier: ''};
         this.services = {strava: false, intervals: false, trainingPeaks: false};
 
         // sections
         this.$intervalsSectionGuest = self.querySelector('#connection--intervals--guest');
-        this.$intervalsSectionUser = self.querySelector('#connection--intervals--user');
-        this.$stravaSectionGuest = self.querySelector('#connection--strava--guest');
-        this.$stravaSectionUser = self.querySelector('#connection--strava--user');
+        this.$intervalsSectionUserDisconnected = self.querySelector('#connection--intervals--user--disconnected');
+        this.$intervalsSectionUserConnected = self.querySelector('#connection--intervals--user--connected');
 
-        // connection buttons
-        this.$intervalsConnectButton = self.querySelector('#button--intervals--connect');
-        this.$stravaConnectButton = self.querySelector('#button--strava--connect');
-        this.$tpConnectButton = self.querySelector('#button--tp--connect');
-        // disconnect buttons
-        this.$intervalsDisconnectButton = self.querySelector('#button--intervals--connect');
-        this.$stravaDisconnectButton = self.querySelector('#button--strava--connect');
-        this.$tpDisconnectButton = self.querySelector('#button--tp--connect');
+        this.$stravaSectionGuest = self.querySelector('#connection--strava--guest');
+        this.$stravaSectionUserDisconnected = self.querySelector('#connection--strava--user--disconnected');
+        this.$stravaSectionUserConnected = self.querySelector('#connection--strava--user--connected');
+
+        // // connection buttons
+        // this.$intervalsConnectButton = self.querySelector('#button--intervals--connect');
+        // this.$stravaConnectButton = self.querySelector('#button--strava--connect');
+        // this.$tpConnectButton = self.querySelector('#button--tp--connect');
+        // // disconnect buttons
+        // this.$intervalsDisconnectButton = self.querySelector('#button--intervals--connect');
+        // this.$stravaDisconnectButton = self.querySelector('#button--strava--connect');
+        // this.$tpDisconnectButton = self.querySelector('#button--tp--connect');
 
         xf.sub('action:oauth', self.onAction.bind(this), this.signal);
         xf.sub('db:services', self.onServices.bind(this), this.signal);
+        xf.sub('db:account', self.onAccount.bind(this), this.signal);
     }
     disconnectedCallback() {
         this.abortController.abort();
     }
     onServices(value) {
         this.services = value;
-        this.render(this.services);
+        this.render();
+    }
+    onAccount(value) {
+        this.account = value;
+        this.render();
     }
     onAction(action) {
         const self = this;
@@ -1887,13 +1954,35 @@ class OAuth extends HTMLElement {
             return;
         }
     }
-    render(services) {
-        if(services.strava) {
-            this.$stravaConnectButton.classList.remove('active');
-            this.$stravaDisconnectButton.classList.add('active');
+    render() {
+        if(empty(this.account.identifier)) {
+            this.$intervalsSectionUserDisconnected.classList.add('hidden');
+            this.$intervalsSectionUserConnected.classList.add('hidden');
+
+            this.$stravaSectionUserDisconnected.classList.add('hidden');
+            this.$stravaSectionUserConnected.classList.add('hidden');
+
+            this.$intervalsSectionGuest.classList.remove('hidden');
+            this.$stravaSectionGuest.classList.remove('hidden');
         } else {
-            this.$stravaConnectButton.classList.add('active');
-            this.$stravaDisconnectButton.classList.remove('active');
+            this.$intervalsSectionGuest.classList.add('hidden');
+            this.$stravaSectionGuest.classList.add('hidden');
+
+            if(this.services.intervals) {
+                this.$intervalsSectionUserDisconnected.classList.add('hidden');
+                this.$intervalsSectionUserConnected.classList.remove('hidden');
+            } else {
+                this.$intervalsSectionUserConnected.classList.add('hidden');
+                this.$intervalsSectionUserDisconnected.classList.remove('hidden');
+            }
+
+            if(this.services.strava) {
+                this.$stravaSectionUserDisconnected.classList.add('hidden');
+                this.$stravaSectionUserConnected.classList.remove('hidden');
+            } else {
+                this.$stravaSectionUserConnected.classList.add('hidden');
+                this.$stravaSectionUserDisconnected.classList.remove('hidden');
+            }
         }
     }
 }

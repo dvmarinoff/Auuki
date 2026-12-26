@@ -130,8 +130,15 @@ function Auth(args = {}) {
         _resetToken = token;
     }
 
-    async function deleteAccount(password) {
+    // {data: {FormData}} -> Void
+    // The server still wants {delete: true, password}. A short older password is allowed.
+    async function deleteAccount(args = {}) {
         const url = `${api_uri}/api/account/delete`;
+        const password = args?.data?.password ?? '';
+
+        if(equals(password, '')) {
+            return;
+        }
 
         try {
             const response = await fetch(url, {
@@ -207,7 +214,7 @@ function Auth(args = {}) {
 
             console.log(`:api :logout :success`);
             xf.dispatch('account', {identifier: ''});
-            xf.dispatch('action:auth', ':password:logout');
+            // xf.dispatch('action:auth', ':password:logout');
 
             _loggedIn = false;
 
@@ -344,7 +351,7 @@ function Auth(args = {}) {
                 trainingPeaks.update();
 
                 xf.dispatch('account', {identifier: body?.result?.identifier ?? ''});
-                xf.dispatch('action:auth', ':password:profile');
+                // xf.dispatch('action:auth', ':password:profile');
                 xf.dispatch('services', body?.result);
                 return body.result;
             }
@@ -353,7 +360,7 @@ function Auth(args = {}) {
 
                 xf.dispatch('account', {identifier: ''});
                 xf.dispatch('action:status', ':logout');
-                xf.dispatch('action:auth', ':password:login');
+                // xf.dispatch('action:auth', ':password:login');
                 return {strava: false, intervals: false, trainingPeaks: false};
             }
             if(status === 500 || status === 405) {
