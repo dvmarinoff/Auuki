@@ -1575,7 +1575,9 @@ class ModalError extends HTMLElement {
         this.abortController.abort();
     }
     onOpen(msg) {
-        this.$dialog.showModal();
+        if(!this.$dialog.open) {
+            this.$dialog.showModal();
+        }
         this.$message.innerHTML = this.message(msg);
     }
     onClose(result) {
@@ -1715,6 +1717,39 @@ class AutoStart extends AutoPause {
 }
 
 customElements.define('auto-start', AutoStart);
+
+class AutoUpload extends DataView {
+    postInit() {
+        this.effect  = 'autoUpload';
+        this.state   = false;
+    }
+    getDefaults() {
+        return {
+            prop: 'db:autoUpload',
+            effect: 'autoUpload'
+        };
+    }
+    subs() {
+        xf.sub(`${this.prop}`, this.onUpdate.bind(this), this.signal);
+        this.addEventListener('pointerup', this.onEffect.bind(this), this.signal);
+    }
+    onUpdate(value) {
+        this.state = value;
+        this.render();
+    }
+    onEffect() {
+        if(equals(this.state, true)) {
+            xf.dispatch(`${this.effect}`, false);
+        } else {
+            xf.dispatch(`${this.effect}`, true);
+        }
+    }
+    render() {
+        this.textContent = equals(this.state, true) ? 'ON' : 'OFF';
+    }
+}
+
+customElements.define('auto-upload', AutoUpload);
 
 class Theme extends DataView {
     postInit() {

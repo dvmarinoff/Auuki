@@ -17,6 +17,7 @@ import { fit } from '../fit/fit.js';
 
 import { Device, Status, ControlMode, } from '../ble/enums.js';
 import { TimerStatus, EventType, } from '../activity/enums.js';
+import { OAuthService, } from './enums.js';
 
 class Model {
     constructor(args = {}) {
@@ -508,6 +509,21 @@ class DockMode extends Model {
     }
 }
 
+class AutoUpload extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: (x) => x === 'true',
+        };
+        self.storage = new args.storage(storageModel);
+        self.values = [true, false];
+    }
+    defaultValue() { return false; }
+    defaultIsValid(value) { return this.values.includes(value); }
+}
+
 class Measurement extends Model {
     postInit(args = {}) {
         const self = this;
@@ -566,6 +582,9 @@ class Activity extends Model {
     postInit(args) {
         this.api = args.api;
         this.capacity = 7;
+        this.services = Object.values(OAuthService);
+        this.items = new Map();
+        this.uploading = new Set();
     }
     defaultValue() { return []; }
     createFromCurrent(db) {
@@ -589,31 +608,74 @@ class Activity extends Model {
         this.add(summary, db.activity);
         idb.put('activity', record);
         xf.dispatch('activity:add', summary);
+
+        if(db.autoUpload) {
+            return this.uploadConnected(db.services, summary);
+        }
+    }
+    async uploadConnected(services, summary) {
+        let connected = services;
+        // Services stay false when the app starts offline, so check again before giving up.
+        if(!this.services.some((s) => connected[s])) {
+            connected = await this.api.auth.status();
+        }
+        for(let service of this.services) {
+            if(connected[service] && !equals(summary.status[service], 'success')) {
+                if(!this.uploading.has(`${service}:${summary.id}`)) {
+                    xf.dispatch(`action:activity:${summary.id}`, `:${service}:upload:loading`);
+                }
+                await this.upload(service, summary.id);
+            }
+        }
     }
     add(activity, activityList) {
+        this.items.set(activity.id, activity);
         activityList.unshift(activity);
         if(activityList.length > this.capacity) {
             const summary = activityList.pop();
+            this.items.delete(summary.id);
             idb.remove('activity', summary.id);
         }
         return activityList;
     }
     remove(id) {
+        this.items.delete(id);
         idb.remove('activity', id);
     }
     async upload(service, id) {
-        let record = await idb.get('activity', id);
+        const key = `${service}:${id}`;
+        if(this.uploading.has(key)) return;
 
-        if(service === 'strava' ||
-           service === 'intervals' ||
-           service === 'trainingPeaks') {
+        if(this.services.includes(service)) {
+            this.uploading.add(key);
+            try {
+                let record = await idb.get('activity', id);
+                if(!exists(record) || empty(record)) {
+                    xf.dispatch(`action:activity:${id}`, `:${service}:upload:fail`);
+                    return;
+                }
 
-            const res = await this.api[service].uploadWorkout(record);
-            record = await idb.get('activity', id);
-            record.summary.status[service] = res.substring(1);
-            await idb.put('activity', record);
+                const res = await this.api[service].uploadWorkout(record);
+                record = await idb.get('activity', id);
+                if(!exists(record) || empty(record)) return;
 
-            xf.dispatch(`action:activity:${id}`, `:${service}:upload${res}`);
+                const status = res.substring(1);
+                const summary = this.items.get(id);
+                if(exists(summary)) {
+                    summary.status[service] = status;
+                    Object.assign(record.summary.status, summary.status);
+                } else {
+                    record.summary.status[service] = status;
+                }
+                await idb.put('activity', record);
+
+                xf.dispatch(`action:activity:${id}`, `:${service}:upload${res}`);
+            } catch(e) {
+                console.error(`:activity :upload :${service}`, e);
+                xf.dispatch(`action:activity:${id}`, `:${service}:upload:fail`);
+            } finally {
+                this.uploading.delete(key);
+            }
         }
         return;
     }
@@ -645,6 +707,7 @@ class Activity extends Model {
     async restore() {
         const records = await idb.getAll('activity') ?? [];
 
+        this.items.clear();
         // migrate summary.status String to {strava: String, intervals: String}
         records.forEach((record) => {
             if(typeof record.summary.status === 'string') {
@@ -652,6 +715,7 @@ class Activity extends Model {
                 record.summary.status = {strava: 'none', intervals: 'none'};
                 idb.put('activity', record);
             }
+            this.items.set(record.id, record.summary);
         });
 
         return records
@@ -1671,6 +1735,7 @@ const ftp = new FTP({prop: 'ftp', storage: LocalStorageItem});
 const weight = new Weight({prop: 'weight', storage: LocalStorageItem});
 const theme = new Theme({prop: 'theme', storage: LocalStorageItem});
 const dockMode = new DockMode({prop: 'dockMode', storage: LocalStorageItem});
+const autoUpload = new AutoUpload({prop: 'autoUpload', storage: LocalStorageItem});
 const volume = new Volume({prop: 'volume', storage: LocalStorageItem});
 const measurement = new Measurement({prop: 'measurement', storage: LocalStorageItem});
 const dataTileSwitch = new DataTileSwitch({prop: 'dataTileSwitch', storage: LocalStorageItem});
@@ -1723,6 +1788,7 @@ let models = {
     ftp,
     weight,
     dockMode,
+    autoUpload,
     volume,
     theme,
     measurement,

@@ -1,4 +1,4 @@
-import { xf, formatDate, escapeHtml, } from '../functions.js';
+import { xf, exists, formatDate, escapeHtml, } from '../functions.js';
 import { models } from '../models/models.js';
 import { formatTime, } from '../utils.js';
 
@@ -216,6 +216,15 @@ class ActivityItem extends HTMLElement {
             return;
         }
 
+        if(action === ':strava:upload:loading') {
+            this.onLoading(this.$indicatorStrava);
+        }
+        if(action === ':intervals:upload:loading') {
+            this.onLoading(this.$indicatorIntervals);
+        }
+        if(action === ':trainingPeaks:upload:loading') {
+            this.onLoading(this.$indicatorTP);
+        }
         if(action === ':strava:upload:success') {
             this.onSuccess(this.$indicatorStrava);
         }
@@ -236,18 +245,22 @@ class ActivityItem extends HTMLElement {
         }
     }
     onLoading($el) {
+        if(!exists($el)) return;
         $el.classList.remove('fail');
         $el.classList.remove('success');
         $el.classList.remove('none');
         $el.classList.add('loading');
     }
     onSuccess($el) {
+        if(!exists($el)) return;
+        $el.classList.remove('fail');
         $el.classList.remove('off');
         $el.classList.remove('none');
         $el.classList.remove('loading');
         $el.classList.add('success');
     }
     onFail($el) {
+        if(!exists($el)) return;
         $el.classList.remove('success');
         $el.classList.remove('loading');
         $el.classList.remove('none');

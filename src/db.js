@@ -64,6 +64,7 @@ let db = {
     weight: models.weight.default,
     theme: models.theme.default,
     dockMode: models.dockMode.default,
+    autoUpload: models.autoUpload.default,
     measurement: models.measurement.default,
     volume: models.volume.default,
 
@@ -176,6 +177,11 @@ xf.reg(models.sources.prop, (sources, db) => {
 xf.reg(models.dockMode.prop, (value, db) => {
     db.dockMode = models.dockMode.set(value);
     models.dockMode.backup(db.dockMode);
+});
+
+xf.reg(models.autoUpload.prop, (value, db) => {
+    db.autoUpload = models.autoUpload.set(value);
+    models.autoUpload.backup(db.autoUpload);
 });
 
 xf.reg('power1s', (power, db) => {
@@ -423,6 +429,7 @@ xf.reg('app:start', async function(_, db) {
     db.ftp = models.ftp.set(models.ftp.restore());
     db.weight = models.weight.set(models.weight.restore());
     db.theme = models.theme.set(models.theme.restore());
+    db.autoUpload = models.autoUpload.set(models.autoUpload.restore());
     db.measurement = models.measurement.set(models.measurement.restore());
     db.volume = models.volume.set(models.volume.restore());
     db.dataTileSwitch = models.dataTileSwitch.set(models.dataTileSwitch.restore()),
