@@ -1360,27 +1360,18 @@
                 <!-- redesign end -->
                 <div id="view--settings-settings" class="sub-tab active">
 
-                    <!-- protocol-settings -->
-                    <!-- <div class="protocol-settings settings-btn-row">
-                         <div class="protocol-btn flat-btn settings-switch-btn-cont">
-                         <svg class="protocol-btn--icon icon">
-                         <use href="#icon--bluetooth"></use>
-                         </svg>
-                         <span class="protocol-btn--label">BLE</span>
-                         </div>
-
-                         <div class="protocol-btn flat-btn settings-switch-btn-cont">
-                         <protocol-switch for="ant:driver" id="switch-controllable" class="protocol-switch ant-switch off">
-                         <svg class="protocol-btn--icon icon" xmlns="http://www.w3.org/2000/svg"
-                         height="24" viewBox="0 0 24 24" width="24">
-                         <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
-                         <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
-                         </svg>
-                         <span class="connection-switch--label protocol-btn--label">ANT+</span>
-                         </protocol-switch>
-                         </div>
-                         </div> -->
-                    <!-- end protocol-settings -->
+                    <div class="protocol-settings settings-btn-row">
+                        <div class="protocol-btn flat-btn settings-switch-btn-cont">
+                            <protocol-switch for="ant:driver" id="switch-ant-driver" class="protocol-switch ant-switch off">
+                                <svg class="protocol-btn--icon icon" xmlns="http://www.w3.org/2000/svg"
+                                     height="24" viewBox="0 0 24 24" width="24">
+                                    <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
+                                    <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
+                                </svg>
+                                <span class="connection-switch--label protocol-btn--label">ANT+</span>
+                            </protocol-switch>
+                        </div>
+                    </div>
 
                     <!-- controlable settings -->
                     <div class="device-card border-top">
@@ -1462,6 +1453,83 @@
                             </div>
                         </div>
                     </div> <!-- end controlable settings -->
+
+                    <div class="device-card">
+                        <div class="device-card--cont">
+                            <div class="device-card--header">
+                                <div></div>
+                                <div class="device-card--header--label">ANT+ Trainer</div>
+                                <div></div>
+                            </div>
+                            <div class="device-card--body">
+                                <div class="device-card--body--row">
+                                    <connection-switch for="ant:controllable"
+                                                    indicatorClass="connection-icon-switch--indicator"
+                                                    class="connection-icon-switch">
+                                        <svg class="connection-icon-switch--icon icon" xmlns="http://www.w3.org/2000/svg"
+                                             height="24" viewBox="0 0 24 24" width="24">
+                                            <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
+                                            <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
+                                        </svg>
+                                        <div class="connection-icon-switch--indicator off"></div>
+                                    </connection-switch>
+                                    <div class="device-card--tile name">
+                                        <h3 class="device-card--tile--header">Name</h3>
+                                        <data-view class="device-card--tile--value"
+                                                prop="ant:controllable:name">--</data-view>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="power"
+                                                    use="ant:controllable">
+                                            <h3 class="device-card--tile--header">Power</h3>
+                                            <power-value class="data-view device-card--tile--value">--</power-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="cadence"
+                                                    use="ant:controllable">
+                                            <h3 class="device-card--tile--header">Cadence</h3>
+                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="speed"
+                                                    use="ant:controllable">
+                                            <h3 class="device-card--tile--header">Speed</h3>
+                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="control"
+                                                    use="ant:controllable">
+                                            <h3 class="device-card--tile--header">Control</h3>
+                                            <div class="data-view device-card--tile--value">--</div>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- power-meter settings -->
                     <div class="device-card">
@@ -1642,11 +1710,11 @@
                                 </div>
 
                                 <!-- ant hrm -->
-                                <div class="device-card--body--row ant-not-supported"
+                                <div class="device-card--body--row"
                                     id="ant-hrm-settings"
                                 >
                                     <connection-switch for="ant:hrm"
-                                                    id="switch-hrm"
+                                                    id="switch-ant-hrm"
                                                     indicatorClass="connection-icon-switch--indicator"
                                                     class="connection-icon-switch">
                                         <svg class="connection-icon-switch--icon icon" xmlns="http://www.w3.org/2000/svg"
@@ -1673,6 +1741,10 @@
                                             <h3 class="device-card--tile--header">Heart Rate</h3>
                                             <heart-rate-value id="ant-heartRate"
                                                             class="data-view device-card--tile--value">--</heart-rate-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
                                         </source-switch>
                                     </div>
                                 </div> <!-- end device-card--body--row -->

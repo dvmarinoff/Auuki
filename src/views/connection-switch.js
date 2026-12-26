@@ -192,6 +192,7 @@ class ANTDeviceRequest extends HTMLElement {
 
         xf.sub(`ant:search:start`,  this.onStart.bind(this), this.signal);
         xf.sub(`ant:search:cancel`, this.onCancel.bind(this), this.signal);
+        xf.sub(`ant:search:stopped`, this.onCancel.bind(this), this.signal);
         xf.sub(`ant:search:found`,  this.onFound.bind(this), this.signal);
 
         this.$list.addEventListener(`pointerup`, this.onSelectAction.bind(this), this.signal);
