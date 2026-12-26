@@ -6,10 +6,15 @@ import { message } from './message.js';
 function Driver(args = {}) {
     const startupTimeout = 2000;
     const startupSettle = 500;
+    // A busy stick often drops the first reset. Each try waits out its own
+    // silence before another reset is sent, so a late reply is not paired
+    // with a second reboot that is already on the wire.
+    const startupTries = 3;
 
     let _driver;
     let startupWaiter = null;
     let startupAttempt = 0;
+    let startupCount = 0;
     let onTxListener;
     // Set while the browser picker is open. isOpen() is still false then,
     // so a second click would start another picker on the same driver.
@@ -153,16 +158,46 @@ function Driver(args = {}) {
         }
     }
 
+    function isStartupTimeout(error) {
+        return equals(error && error.message, 'ANT startup timed out');
+    }
+
+    async function waitQuiet(mine) {
+        // Another startup here means the stick rebooted again. The quiet
+        // time starts over, and ready waits until one full settle is silent.
+        for(let extra = 0; extra < startupTries; extra++) {
+            const mark = startupCount;
+            await delay(startupSettle);
+            if(!equals(mine, startupAttempt)) return false;
+            if(equals(mark, startupCount)) return true;
+        }
+        return false;
+    }
+
     async function onOpen() {
         const mine = ++startupAttempt;
 
         try {
-            const startup = armStartup();
-            await _driver.write(message.resetSystem.encode());
-            await startup;
-            // The stick is not ready for another command until 500ms after ResetSystem.
-            await delay(startupSettle);
+            let heard = false;
+            for(let attempt = 0; attempt < startupTries; attempt++) {
+                if(!equals(mine, startupAttempt)) return;
+                await _driver.write(message.resetSystem.encode());
+                if(!equals(mine, startupAttempt)) return;
+                try {
+                    await armStartup();
+                    heard = true;
+                    break;
+                } catch(error) {
+                    if(!equals(mine, startupAttempt)) return;
+                    if(!isStartupTimeout(error) || equals(attempt, startupTries - 1)) throw error;
+                    console.log(`:ant :startup :retry ${attempt + 2}`);
+                }
+            }
+            if(!heard) throw new Error('ANT startup timed out');
+            // The stick is not ready for another command until 500ms after startup.
+            const quiet = await waitQuiet(mine);
             if(!equals(mine, startupAttempt)) return;
+            if(!quiet) throw new Error('ANT startup timed out');
             xf.dispatch('ant:driver:ready');
             xf.dispatch(`ant:driver:connected`);
         } catch(error) {
@@ -173,11 +208,14 @@ function Driver(args = {}) {
     }
 
     function onRx(data) {
-        if(startupWaiter && equals(data[2], ids.startUp)) {
-            const waiter = startupWaiter;
-            clearTimeout(waiter.timer);
-            startupWaiter = null;
-            waiter.resolve(data);
+        if(equals(data[2], ids.startUp)) {
+            startupCount += 1;
+            if(startupWaiter) {
+                const waiter = startupWaiter;
+                clearTimeout(waiter.timer);
+                startupWaiter = null;
+                waiter.resolve(data);
+            }
         }
         channelDispatch(getChannel(data), data);
     }

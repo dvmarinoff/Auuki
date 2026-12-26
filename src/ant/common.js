@@ -167,9 +167,77 @@ function CommonPage71(args = {}) {
     });
 }
 
+function CommonPage80(args = {}) {
+    // Common Page 80 (0x50) – Manufacturer's Identification
+    const number = 80;
+
+    const definitions = {
+        hardwareRevision: {
+            resolution: 1, unit: '', min: 0, max: 255, default: 0,
+        },
+        manufacturerId: {
+            resolution: 1, unit: '', min: 0, max: 65535, default: 0,
+        },
+        modelNumber: {
+            resolution: 1, unit: '', min: 0, max: 65535, default: 0,
+        },
+    };
+
+    const data   = DataPage({definitions});
+    const length = data.length;
+
+    function encode(args = {}) {
+        const hardwareRevision = data.encodeField('hardwareRevision', args.hardwareRevision);
+        const manufacturerId   = data.encodeField('manufacturerId', args.manufacturerId);
+        const modelNumber      = data.encodeField('modelNumber', args.modelNumber);
+
+        const buffer = new ArrayBuffer(length);
+        const view   = new DataView(buffer);
+
+        view.setUint8( 0, number, true);
+        view.setUint8( 1, 0xFF, true);
+        view.setUint8( 2, 0xFF, true);
+        view.setUint8( 3, hardwareRevision, true);
+        view.setUint16(4, manufacturerId, true);
+        view.setUint16(6, modelNumber, true);
+
+        return view;
+    }
+
+    function decode(dataview) {
+        // Bit 7 of the page byte is a change toggle on some profiles.
+        const dataPage = dataview.getUint8(0, true) & 0x7F;
+        const hardwareRevision = data.decodeField(
+            'hardwareRevision', dataview.getUint8(3, true)
+        );
+        const manufacturerId = data.decodeField(
+            'manufacturerId', dataview.getUint16(4, true)
+        );
+        const modelNumber = data.decodeField(
+            'modelNumber', dataview.getUint16(6, true)
+        );
+
+        return {
+            dataPage,
+            hardwareRevision,
+            manufacturerId,
+            modelNumber,
+        };
+    }
+
+    return Object.freeze({
+        number,
+        length,
+        definitions,
+        encode,
+        decode,
+    });
+}
+
 const common = {
     commonPage70: CommonPage70(),
     commonPage71: CommonPage71(),
+    commonPage80: CommonPage80(),
 };
 
 export { DataPage, common };

@@ -573,9 +573,14 @@ function Controllable(args = {}) {
         // The page still decodes speed as km/h. A ride stores meters per second.
         if(exists(data.speed)) measurement.speed = data.speed / 3.6;
         if(exists(data.heartRate)) measurement.heartRate = data.heartRate;
+        // Page 80 names the maker and carries no ride numbers, so it still goes out.
+        if(exists(data.manufacturerId)) measurement.manufacturerId = data.manufacturerId;
+        if(exists(data.modelNumber)) measurement.modelNumber = data.modelNumber;
+        if(exists(data.hardwareRevision)) measurement.hardwareRevision = data.hardwareRevision;
 
         if(exists(measurement.power) || exists(measurement.cadence) ||
-           exists(measurement.speed) || exists(measurement.heartRate)) {
+           exists(measurement.speed) || exists(measurement.heartRate) ||
+           exists(measurement.manufacturerId)) {
             onMeasurement(measurement);
         }
     }

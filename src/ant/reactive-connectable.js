@@ -1,6 +1,7 @@
 import { xf, equals, exists } from '../functions.js';
 import { models } from '../models/models.js';
 import { ControlMode } from '../ble/enums.js';
+import { utils } from './message.js';
 import { createAnt } from './ant.js';
 
 const trainerId = 'ant:controllable';
@@ -54,6 +55,7 @@ function hideUnsupported(ant) {
 function attach(ant) {
     let mode = ControlMode.erg;
     let paired = null;
+    let trainerNumber;
     const listeners = [];
 
     function listen(type, handler) {
@@ -85,12 +87,17 @@ function attach(ant) {
             const type = deviceTypeOf(paired);
             const trainer = equals(role, 'trainer') && equals(type, 17);
             const strap = equals(role, 'heartRate') && equals(type, 120);
-            if(trainer || strap) {
+            if(trainer) {
+                trainerNumber = paired.deviceNumber;
+                xf.dispatch(`${id}:name`, utils.deviceName(trainerNumber));
+            }
+            if(strap) {
                 xf.dispatch(`${id}:name`, String(paired.deviceNumber));
             }
         }
 
         if(equals(status, 'disconnected')) {
+            if(equals(role, 'trainer')) trainerNumber = undefined;
             xf.dispatch(`${id}:name`, '--');
             zero(id);
         }
@@ -105,6 +112,10 @@ function attach(ant) {
         // Already meters per second. The Bluetooth path converts km/h itself.
         if(exists(data.speed)) publish('speed', id, data.speed);
         if(exists(data.heartRate)) publish('heartRate', id, data.heartRate);
+        // An unknown manufacturer id must not wipe a name that is already shown.
+        if(equals(role, 'trainer') && utils.manufacturerName(data.manufacturerId) && exists(trainerNumber)) {
+            xf.dispatch(`${id}:name`, utils.deviceName(trainerNumber, data.manufacturerId));
+        }
     }
 
     function onControl(role, result) {

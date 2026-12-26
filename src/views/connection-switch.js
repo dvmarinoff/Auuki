@@ -1,5 +1,6 @@
 import { xf, equals, exists, existance, } from '../functions.js';
 import { models } from '../models/models.js';
+import { utils } from '../ant/message.js';
 
 class ConnectionSwitch extends HTMLElement {
     constructor() {
@@ -259,7 +260,7 @@ class ANTDeviceRequest extends HTMLElement {
         return `<div class="device-request--item" id="${args.deviceNumber}">
         <div class="device-request--item--protocol">ANT+</div>
         <div class="device-request--item--number">${args.deviceNumber}</div>
-        <div class="device-request--item--type">${args.deviceType}</div>
+        <div class="device-request--item--type">${utils.deviceTypeLabel(args.deviceType)}</div>
      </div>`;
     }
     add(channelId) {

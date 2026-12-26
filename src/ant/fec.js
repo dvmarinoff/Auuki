@@ -1,7 +1,7 @@
 import { equals, existance, curry2, xor,
          nthBit, nthBitToBool, toNumber } from '../functions.js';
 import { format } from '../utils.js';
-import { DataPage } from './common.js';
+import { DataPage, common } from './common.js';
 
 function DataPage48() {
     // Data Page 48 (0x30) – Basic Resistance
@@ -754,6 +754,7 @@ function FEC() {
         if(equals(dataPage, 55)) return pages.dataPage55.decode(dataview);
         if(equals(dataPage, 16)) return pages.dataPage16.decode(dataview);
         if(equals(dataPage, 25)) return pages.dataPage25.decode(dataview);
+        if(equals(dataPage & 0x7F, 80)) return common.commonPage80.decode(dataview);
         return dataview;
     }
 
