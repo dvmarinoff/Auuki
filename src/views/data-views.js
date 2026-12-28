@@ -1860,21 +1860,6 @@ class UserProfile extends HTMLElement {
     onAction(action) {
         const self = this;
         console.log(`:user-profile ${action}`);
-
-        // let service = action.split(':')[1];
-
-        // if(service === 'strava' ||
-        //    service === 'intervals' ||
-        //    service === 'trainingPeaks') {
-
-        //     console.log(this.services[service]);
-        //     if(this.services[service]) {
-        //         models.api[service].disconnect();
-        //     } else {
-        //         models.api[service].connect();
-        //     }
-        //     return;
-        // }
     }
     render() {
         if(empty(this.account.identifier)) {

@@ -38,15 +38,31 @@
                     <div id="home-page-wrapper">
 
                         <header class="connections-header page-header">
-                            <connection-switch for="ble:controllable" id="switch-controllable" class="connection-switch">
-                                <div class="connection-switch--indicator off"></div>
-                                <div class="connection-switch--label">Controllable</div>
-                            </connection-switch>
+                            <div class="top--connection--bar refractive-glass">
 
-                            <connection-switch for="ble:heartRateMonitor" id="switch-hrm" class="connection-switch">
-                                <div class="connection-switch--indicator off"></div>
-                                <div class="connection-switch--label">HRM</div>
-                            </connection-switch>
+                                <connection-switch for="ble:controllable" id="switch-controllable" class="connection-switch top--connection--bar--item">
+                                    <div class="connection-switch--indicator off">
+                                    </div>
+                                    <svg class="connection-switch--icon">
+                                        <use href="#icon--power"></use>
+                                    </svg>
+                                </connection-switch>
+
+                                <connection-switch for="ble:heartRateMonitor" id="switch-hrm" class="connection-switch top--connection--bar--item">
+                                    <div class="connection-switch--indicator off">
+                                    </div>
+                                    <svg class="connection-switch--icon">
+                                        <use href="#icon--heart--ecg"></use>
+                                    </svg>
+                                </connection-switch>
+
+                                <div id="connection--settings--button"
+                                     class="top--connection--bar--item">
+                                    <svg class="connection-switch--icon more">
+                                        <use href="#icon--options"></use>
+                                    </svg>
+                                </div>
+                            </div>
                         </header>
 
                         <div class="data-tiles">
@@ -381,6 +397,24 @@
                                 </tab-group>
                             </div> <!-- end targets--cont -->
                         </div> <!-- end targets -->
+
+                        <dialog class="sheet" id="device--settings--cont">
+                            <div class="sheet--header" id="sheet--handle">
+                                <div class="sheet--grabber"></div>
+                                <div class="sheet--title-bar">
+                                    <button type="button" class="" id="">
+                                        Cancel
+                                    </button>
+                                    <h2 class="sheet--title">Devices</h2>
+                                    <button type="button" class="" id="">
+                                        Done
+                                    </button>
+                                    </div>
+                            </div>
+                            <div class="sheet--body">
+                            </div>
+                        </dialog>
+
                 </div> <!-- end home-page-wrapper -->
             </div> <!-- end page-home -->
 
@@ -2018,55 +2052,49 @@
 
             <div class="fixed-bottom">
                 <!-- <div class="fixed-bottom--cont"> -->
-                <workout-name id="workout-name">Free ride</workout-name>
-                <watch-control id="watch" class="watch">
-                    <div id="watch-start" class="control--btn">
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--play-btn" />
-                        </svg>
-                    </div>
+                <div class="bottom--control--bar refractive-glass">
+                    <workout-name id="workout-name">Free ride</workout-name>
+                    <watch-control id="watch" class="watch">
+                        <div id="watch-start" class="control--btn">
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--play-btn" />
+                            </svg>
+                        </div>
 
-                    <div id="watch-pause" class="control--btn" >
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--pause-btn" />
-                        </svg>
-                    </div>
+                        <div id="watch-pause" class="control--btn" >
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--pause-btn" />
+                            </svg>
+                        </div>
 
-                    <div id="watch-back" class="control--btn">
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--skip-previous-btn"></use>
-                        </svg>
-                    </div>
+                        <div id="watch-back" class="control--btn">
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--skip-previous-btn"></use>
+                            </svg>
+                        </div>
 
-                    <div id="watch-lap" class="control--btn">
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--watch-btn"></use>
-                        </svg>
-                    </div>
+                        <div id="watch-lap" class="control--btn">
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--watch-btn"></use>
+                            </svg>
+                        </div>
 
-                    <div id="watch-stop" class="control--btn">
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--stop-btn"></use>
-                        </svg>
-                    </div>
+                        <div id="watch-stop" class="control--btn">
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--stop-btn"></use>
+                            </svg>
+                        </div>
 
-                    <div id="activity-save" class="control--btn">
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--file"></use>
-                        </svg>
-                    </div>
-                </watch-control> <!-- end controls -->
-                    <!-- </div>  -->
+                        <div id="activity-save" class="control--btn">
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--file"></use>
+                            </svg>
+                        </div>
+                    </watch-control> <!-- end controls -->
+                </div>
 
-                <div id="menu" class="menu">
+                <div id="menu" class="bottom--nav--bar menu refractive-glass">
                     <div class="page-btn-group menu--row">
-                        <!-- <navigation-action
-                             id="link--workouts-report"
-                             class="library--switch--heading"
-                             action="workouts:report"
-                             topic=":nav"
-                             >Ride report
-                             </navigation-action> -->
                         <page-btn id="settings-tab-btn"
                                   class="menu--btn"
                                   prop="page"
@@ -2099,8 +2127,17 @@
                         </page-btn>
                     </div> <!-- end page-btn-group -->
                 </div> <!-- end menu -->
+
             </div> <!-- end fixed-bottom -->
         </div> <!-- end wrapper -->
+
+        <svg style="display: none;">
+            <filter id="liquid-refraction">
+                <feTurbulence type="fractalNoise" baseFrequency="0.01" numOctaves="2" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="25" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+        </svg>
+
         <svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
 
             <symbol id="icon--settings" viewBox="0 0 24 24">
@@ -2260,6 +2297,14 @@
 
             <symbol id="icon--weight" viewBox="0 0 24 25">
                 <path d="M12.0001 7.19625C12.2867 7.19625 12.5234 7.09687 12.7101 6.89812C12.9034 6.70622 13.0001 6.46291 13.0001 6.16821C13.0001 5.87351 12.9034 5.6302 12.7101 5.4383C12.5167 5.2464 12.2801 5.14703 12.0001 5.14017C11.7201 5.13332 11.4834 5.2327 11.2901 5.4383C11.0967 5.64391 11.0001 5.88721 11.0001 6.16821C11.0001 6.44921 11.0967 6.69251 11.2901 6.89812C11.4834 7.10372 11.7201 7.2031 12.0001 7.19625ZM14.8301 7.19625H16.5801C17.0801 7.19625 17.5134 7.36759 17.8801 7.71027C18.2467 8.05295 18.4734 8.47101 18.5601 8.96447L19.9901 19.2448C20.0767 19.8617 19.9234 20.4065 19.5301 20.8794C19.1367 21.3523 18.6267 21.5888 18.0001 21.5888H6.00006C5.38673 21.5888 4.8834 21.3523 4.49006 20.8794C4.09673 20.4065 3.9434 19.8651 4.03006 19.2551L5.45006 8.97475C5.53673 8.47444 5.7634 8.05295 6.13006 7.71027C6.49673 7.36759 6.93006 7.19625 7.43006 7.19625H9.18006C9.12673 7.02491 9.0834 6.857 9.05006 6.69251C9.01673 6.52802 9.00006 6.35326 9.00006 6.16821C9.00006 5.31151 9.2934 4.58503 9.88006 3.98877C10.4667 3.39251 11.1734 3.09095 12.0001 3.0841C12.8267 3.07725 13.5367 3.3788 14.1301 3.98877C14.7234 4.59874 15.0134 5.32522 15.0001 6.16821C15.0001 6.35326 14.9834 6.52802 14.9501 6.69251C14.9167 6.857 14.8767 7.02491 14.8301 7.19625Z"/>
+            </symbol>
+
+            <symbol id="icon--power" viewBox="0 0 24 24" height="24px" width="24px" fill="currentColor">
+                <path d="M8,22l1-7H4L13,2h2l-1,8h6L10,22H8Z"/>
+            </symbol>
+
+            <symbol id="icon--heart--ecg" viewBox="0 0 24 24" height="24px" width="24px" fill="white">
+<path d="M16.13,3q2.5,0 4.19,1.85T22,9.25q0,0.45-0.05,0.89T21.78,11H15.53l-1.7-2.55q-0.13-0.2-0.35-0.32T13,8q-0.32,0-0.59,0.2T12.05,8.7L10.7,12.75l-0.88-1.3q-0.13-0.2-0.35-0.32T9,11H2.23Q2.1,10.58 2.05,10.14T2,9.27Q2,6.7 3.68,4.85T7.85,3q1.2,0 2.26,0.47T12,4.8q0.8-0.85 1.86-1.32T16.13,3ZM12,21q-0.45,0-0.86-0.16q-0.41-0.16-0.74-0.49L3.7,13.63q-0.15-0.15-0.27-0.3T3.18,13H8.45l1.7,2.55q0.13,0.2 0.35,0.33T10.98,16q0.32,0 0.6-0.2t0.38-0.5l1.35-4.05l0.85,1.3q0.15,0.2 0.38,0.33T15,13h5.8q-0.13,0.15-0.25,0.3T20.3,13.6l-6.73,6.75q-0.33,0.32-0.72,0.49T12,21Z"/>
             </symbol>
         </svg>
     </body>

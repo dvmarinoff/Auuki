@@ -485,10 +485,6 @@ svg {
     background-color: var(--background-color-2);
 }
 
-.connections-header {
-    background-color: var(--background-color-2);
-}
-
 #progress-active {
     background-color: transparent;
 }
@@ -595,7 +591,8 @@ svg {
 
 /* Switch btn */
 .connections-header {
-    font-size: 1.1rem;
+    position: relative;
+    font-size: 1rem;
     display: flex;
     flex-direction: row;
     justify-content: space-evenly;
@@ -604,13 +601,37 @@ svg {
     grid-row: 1;
 }
 
-.connection-switch,
-.protocol-switch {
+.top--connection--bar {
+    left: 12px;
+    top: 6px;
+    top: 12px;
+    height: 36px;
+    width: calc(24 * 5.5);
+    border-radius: 24px;
+
+    position: absolute;
+    display: flex;
+    justify-content: space-around;
+    /* border: 1px solid var(--white-opacity-01); */
+    /* background-color: var(--white-opacity-01); */
+}
+
+.top--connection--bar--item {
+    position: relative;
     display: flex;
     align-items: center;
-    align-content: center;
-    height: 3em;
-    padding: 0 15px;
+    justify-content: center;
+    width: 3.6em;
+    cursor: pointer;
+}
+
+.refractive-glass {
+    /* Chromium-only: applies the SVG pixel displacement to whatever is behind the element */
+    backdrop-filter: blur(6px) saturate(180%) url(#liquid-refraction);
+    border-radius: 24px;
+    box-shadow: inset 0 0.3px 0.3px rgba(255, 255, 255, 0.1);
+    background-color: rgba(53, 54, 58, 0.5);
+    border: 1px solid var(--white-opacity-01);
 }
 
 .connection-switch:hover,
@@ -619,10 +640,22 @@ svg {
 }
 
 .connection-switch--indicator {
-    margin: 0px 1em 0px 0px;
-    width: 1.3em;
-    height: 1.3em;
+    width: 0.9em;
+    height: 0.9em;
+    top: 0.45em;
+    right: -0.333em;
     border-radius: 50%;
+
+    position: absolute;
+}
+
+.connection-switch--icon {
+    height: 2.4em;
+    width: 2.4em;
+
+    &.more {
+        height: 100%;
+    }
 }
 
 .connection-switch--indicator.on,
@@ -1259,11 +1292,17 @@ auto-start-counter {
 .number-input--inc {
     border-top-left-radius: 0px;
     border-bottom-left-radius: 0px;
+
+    border-bottom-right-radius: 24px;
+    border-top-right-radius: 24px;
 }
 
 .number-input--dec {
     border-top-right-radius: 0px;
     border-bottom-right-radius: 0px;
+
+    border-bottom-left-radius: 24px;
+    border-top-left-radius: 24px;
 }
 .mode-lock--toggle--icon {
     position: absolute;
@@ -1275,7 +1314,7 @@ auto-start-counter {
 
 /* Fixed Bottom */
 .fixed-bottom {
-    border-top: 1px solid var(--border-color);
+    /* border-top: 1px solid var(--border-color); */
     font-size: 1rem;
 
     --controls-height: 5em;
@@ -1283,27 +1322,34 @@ auto-start-counter {
     --fb-total-height: 10em;
     /* --size--icon--global: 2.4em; */
     --size--icon--menu--btn: 2em;
+    /* height: var(--fb-total-height); */
+    padding: 0 12px;
 
     position: fixed;
     bottom: 0px;
     width: 100%;
-    height: var(--fb-total-height);
-
-    display: grid;
-    grid-template-rows: 1fr 1fr;
-    grid-template-columns: repeat(6, 1fr);
     align-items: center;
-
-    background-color: var(--background-color);
     z-index: 3;
 }
 
-/* .fixed-bottom--cont { */
-/*     height: var(--controls-height); */
-/*     width: 100%; */
-/*     /\* border-top: 1px solid var(--border-color); *\/ */
-/*     z-index: 1; */
-/* } */
+.bottom--control--bar {
+    height: 36px;
+    margin: 12px 0px;
+    padding: 0 0px 0 12px;
+    border-radius: 24px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.bottom--nav--bar {
+    height: 48px;
+    margin: 12px 0px;
+    border-radius: 24px;
+    width: 100%;
+}
 
 #workout-name {
     display: block;
@@ -1360,10 +1406,6 @@ auto-start-counter {
     display: none;
 }
 
-.menu {
-    height: var(--menu-height);
-    grid-area: 2 / 1 / 2 / 7;
-}
 
 .menu--row {
     display: flex;
@@ -2527,6 +2569,56 @@ dialog::backdrop {
     background: var(--black);
     opacity: 0.9;
     backdrop-filter: blur(2px);
+}
+
+dialog.sheet {
+    padding: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 92dvh;
+    border: none;
+    border-radius: 24px 24px 0 0;
+    background: var(--chrome);
+    color: var(--gray);
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+
+    padding-bottom: env(safe-area-inset-bottom);
+
+    transform: translateY(100%);
+    transition:
+        transform 0.42s cubic-bezier(0.32, 0.72, 0, 1),
+        display 0.42s allow-discrete,
+        overlay 0.42s allow-discrete;
+}
+
+/* Open state */
+dialog.sheet[open] {
+    transform: translateY(0);
+}
+
+@starting-style {
+    dialog.sheet[open] {
+        transform: translateY(100%);
+    }
+}
+
+dialog.sheet::backdrop {
+    background: rgba(0, 0, 0, 0);
+    transition:
+        background 0.35s ease,
+        display 0.35s allow-discrete,
+        overlay 0.35s allow-discrete;
+}
+
+dialog.sheet[open]::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+}
+
+@starting-style {
+    dialog.sheet[open]::backdrop {
+        background: rgba(0, 0, 0, 0);
+    }
 }
 
 .profile--form {
