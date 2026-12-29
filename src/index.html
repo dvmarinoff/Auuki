@@ -57,7 +57,7 @@
                                 </connection-switch>
 
                                 <div id="connection--settings--button"
-                                     class="top--connection--bar--item">
+                                     class="top--connection--bar--item device--settings--sheet--button">
                                     <svg class="connection-switch--icon more">
                                         <use href="#icon--options"></use>
                                     </svg>
@@ -398,22 +398,572 @@
                             </div> <!-- end targets--cont -->
                         </div> <!-- end targets -->
 
-                        <dialog class="sheet" id="device--settings--cont">
-                            <div class="sheet--header" id="sheet--handle">
-                                <div class="sheet--grabber"></div>
-                                <div class="sheet--title-bar">
-                                    <button type="button" class="" id="">
-                                        Cancel
-                                    </button>
-                                    <h2 class="sheet--title">Devices</h2>
-                                    <button type="button" class="" id="">
-                                        Done
-                                    </button>
+                        <dialog-sheet id="device--settings--sheet"
+                                      buttons="device--settings--sheet--button">
+                            <dialog class="sheet">
+                                <div class="grabber-cont">
+                                    <div class="grabber"></div>
+                                </div>
+                                <header>
+                                    <button class="cancel--button">Cancel</button>
+                                    <h3>Devices</h3>
+                                    <button class="done--button">Done</button>
+                                </header>
+                                <section>
+                    <div class="protocol-settings settings-btn-row">
+                        <div class="protocol-btn flat-btn settings-switch-btn-cont">
+                            <protocol-switch for="ant:driver" id="switch-ant-driver" class="protocol-switch ant-switch off">
+                                <svg class="protocol-btn--icon icon" xmlns="http://www.w3.org/2000/svg"
+                                     height="24" viewBox="0 0 24 24" width="24">
+                                    <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
+                                    <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
+                                </svg>
+                                <span class="connection-switch--label protocol-btn--label">ANT+</span>
+                            </protocol-switch>
+                        </div>
+                    </div>
+
+                    <!-- controlable settings -->
+                    <div class="device-card border-top">
+                        <div class="device-card--cont">
+                            <div class="device-card--header">
+                                <div></div>
+                                <div class="device-card--header--label">Controllable</div>
+                                <div></div>
+                            </div>
+
+                            <div class="device-card--body">
+                                <div class="device-card--body--row">
+                                    <connection-switch for="ble:controllable"
+                                                    indicatorClass="connection-icon-switch--indicator"
+                                                    class="connection-icon-switch">
+
+                                        <svg class="connection-icon-switch--icon icon">
+                                            <use href="#icon--bluetooth"></use>
+                                        </svg>
+                                        <div class="connection-icon-switch--indicator off"></div>
+                                    </connection-switch>
+                                    <div class="device-card--tile name">
+                                        <h3 class="device-card--tile--header">Name</h3>
+                                        <data-view class="device-card--tile--value"
+                                                prop="ble:controllable:name">--</data-view>
                                     </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="power"
+                                                    use="ble:controllable">
+                                            <h3 class="device-card--tile--header">Power</h3>
+                                            <power-value class="data-view device-card--tile--value" prop="db:power1s">--</power-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                       for="cadence"
+                                                       use="ble:controllable">
+                                            <h3 class="device-card--tile--header">Cadence</h3>
+                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                       for="speed"
+                                                       use="ble:controllable">
+                                            <h3 class="device-card--tile--header">Speed</h3>
+                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                       for="heartRate"
+                                                       use="ble:controllable">
+                                            <h3 class="device-card--tile--header">Heart Rate</h3>
+                                            <heart-rate-value class="data-view device-card--tile--value">--</heart-rate-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                </div>
+                                <!-- end ble controllable -->
+
                             </div>
-                            <div class="sheet--body">
+                        </div>
+                    </div> <!-- end controlable settings -->
+
+                    <div class="device-card" id="ant-trainer-settings">
+                        <div class="device-card--cont">
+                            <div class="device-card--header">
+                                <div></div>
+                                <div class="device-card--header--label">ANT+ Trainer</div>
+                                <div></div>
                             </div>
-                        </dialog>
+                            <div class="device-card--body">
+                                <div class="device-card--body--row">
+                                    <connection-switch for="ant:controllable"
+                                                    indicatorClass="connection-icon-switch--indicator"
+                                                    class="connection-icon-switch">
+                                        <svg class="connection-icon-switch--icon icon" xmlns="http://www.w3.org/2000/svg"
+                                             height="24" viewBox="0 0 24 24" width="24">
+                                            <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
+                                            <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
+                                        </svg>
+                                        <div class="connection-icon-switch--indicator off"></div>
+                                    </connection-switch>
+                                    <div class="device-card--tile name">
+                                        <h3 class="device-card--tile--header">Name</h3>
+                                        <data-view class="device-card--tile--value"
+                                                prop="ant:controllable:name">--</data-view>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="power"
+                                                    use="ant:controllable">
+                                            <h3 class="device-card--tile--header">Power</h3>
+                                            <power-value class="data-view device-card--tile--value">--</power-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="cadence"
+                                                    use="ant:controllable">
+                                            <h3 class="device-card--tile--header">Cadence</h3>
+                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="speed"
+                                                    use="ant:controllable">
+                                            <h3 class="device-card--tile--header">Speed</h3>
+                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="control"
+                                                    use="ant:controllable">
+                                            <h3 class="device-card--tile--header">Control</h3>
+                                            <div class="data-view device-card--tile--value">--</div>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- power-meter settings -->
+                    <div class="device-card">
+                        <div class="device-card--cont">
+                            <div class="device-card--header">
+                                <div></div>
+                                <div class="device-card--header--label">Power Meter</div>
+                                <battery-level for="ble:powerMeter">
+                                    <div class="battery--level"></div>
+                                </battery-level>
+                            </div>
+                            <div class="device-card--body">
+                                <div class="device-card--body--row">
+                                    <connection-switch for="ble:powerMeter"
+                                                    id="switch-power-meter"
+                                                    indicatorClass="connection-icon-switch--indicator"
+                                                    class="connection-icon-switch">
+                                        <svg class="connection-icon-switch--icon icon">
+                                            <use href="#icon--bluetooth"></use>
+                                        </svg>
+                                        <div class="connection-icon-switch--indicator off"></div>
+                                    </connection-switch>
+                                    <div class="device-card--tile">
+                                        <h3 class="device-card--tile--header">Name</h3>
+                                        <data-view class="data-view device-card--tile--value"
+                                                prop="ble:powerMeter:name">--</data-view>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="power"
+                                                    use="ble:powerMeter">
+                                            <h3 class="device-card--tile--header">Power</h3>
+                                            <power-value class="data-view device-card--tile--value" prop="db:power1s">--</power-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                       for="cadence"
+                                                       use="ble:powerMeter">
+                                            <h3 class="device-card--tile--header">Cadence</h3>
+                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                       for="speed"
+                                                       use="ble:powerMeter">
+                                            <h3 class="device-card--tile--header">Speed</h3>
+                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div> <!-- end power-meter settings -->
+
+                    <!-- cycling-speed-and-cadence settings -->
+                    <div class="device-card">
+                        <div class="device-card--cont">
+                            <div class="device-card--header">
+                                <div></div>
+                                <div class="device-card--header--label">Speed and Cadence</div>
+                                <battery-level for="ble:speedCadenceSensor">
+                                    <div class="battery--level"></div>
+                                </battery-level>
+                            </div>
+                            <div class="device-card--body">
+                                <div class="device-card--body--row">
+                                    <connection-switch for="ble:speedCadenceSensor"
+                                                    class="connection-icon-switch"
+                                                    indicatorClass="connection-icon-switch--indicator">
+                                        <svg class="connection-icon-switch--icon icon">
+                                            <use href="#icon--bluetooth"></use>
+                                        </svg>
+                                        <div class="connection-icon-switch--indicator off"></div>
+                                    </connection-switch>
+                                    <div class="device-card--tile">
+                                        <h3 class="device-card--tile--header">Name</h3>
+                                        <data-view class="data-view device-card--tile--value"
+                                                prop="ble:speedCadenceSensor:name">--</data-view>
+                                    </div>
+                                    <div class="device-card--tile"></div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="cadence"
+                                                    use="ble:speedCadenceSensor">
+                                            <h3 class="device-card--tile--header">Cadence</h3>
+                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                       for="speed"
+                                                       use="ble:speedCadenceSensor">
+                                            <h3 class="device-card--tile--header">Speed</h3>
+                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div> <!-- end cycling-speed-and-cadence settings -->
+
+                    <!-- hrm settings -->
+                    <div class="device-card">
+                        <div class="device-card--cont">
+                            <div class="device-card--header">
+                                <div></div>
+                                <div class="device-card--header--label">HRM</div>
+                                <battery-level for="ble:heartRateMonitor">
+                                    <div class="battery--level"></div>
+                                </battery-level>
+                            </div>
+                            <div class="device-card--body">
+                                <div class="device-card--body--row">
+                                    <connection-switch for="ble:heartRateMonitor"
+                                                    id="switch-hrm"
+                                                    indicatorClass="connection-icon-switch--indicator"
+                                                    class="connection-icon-switch">
+
+                                        <svg class="connection-icon-switch--icon icon">
+                                            <use href="#icon--bluetooth"></use>
+                                        </svg>
+                                        <div class="connection-icon-switch--indicator off"></div>
+                                    </connection-switch>
+                                    <div class="device-card--tile">
+                                        <h3 class="device-card--tile--header">Name</h3>
+                                        <data-view class="device-card--tile--value"
+                                                prop="ble:heartRateMonitor:name">--</data-view>
+                                    </div>
+                                    <div class="device-card--tile"></div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="cadence"
+                                                    use="ble:heartRateMonitor">
+                                            <h3 class="device-card--tile--header">Cadence</h3>
+                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile"></div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="heartRate"
+                                                    use="ble:heartRateMonitor">
+                                            <h3 class="device-card--tile--header">Heart Rate</h3>
+                                            <heart-rate-value id="hrm-heartRate"
+                                                            class="data-view device-card--tile--value">--</heart-rate-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                </div>
+
+                                <!-- ant hrm -->
+                                <div class="device-card--body--row"
+                                    id="ant-hrm-settings"
+                                >
+                                    <connection-switch for="ant:hrm"
+                                                    id="switch-ant-hrm"
+                                                    indicatorClass="connection-icon-switch--indicator"
+                                                    class="connection-icon-switch">
+                                        <svg class="connection-icon-switch--icon icon" xmlns="http://www.w3.org/2000/svg"
+                                            height="24"
+                                            viewBox="0 0 24 24"
+                                            width="24">
+                                            <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
+                                            <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
+                                        </svg>
+                                        <div class="connection-icon-switch--indicator off"></div>
+                                    </connection-switch>
+                                    <div class="device-card--tile">
+                                        <h3 class="device-card--tile--header">Name</h3>
+                                        <data-view class="device-card--tile--value"
+                                                prop="ant:hrm:name">--</data-view>
+                                    </div>
+                                    <div class="device-card--tile"></div>
+                                    <div class="device-card--tile"></div>
+                                    <div class="device-card--tile"></div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="heartRate"
+                                                    use="ant:hrm">
+                                            <h3 class="device-card--tile--header">Heart Rate</h3>
+                                            <heart-rate-value id="ant-heartRate"
+                                                            class="data-view device-card--tile--value">--</heart-rate-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                </div> <!-- end device-card--body--row -->
+                                <!-- end ant hrm -->
+                            </div>
+                        </div>
+                    </div> <!--end ant hrm settings -->
+
+                    <!-- moxy-monitor settings -->
+                    <div class="device-card">
+                        <div class="device-card--cont">
+                            <div class="device-card--header">
+                                <div></div>
+                                <div class="device-card--header--label">Moxy</div>
+                                <battery-level for="ble:smo2">
+                                    <div class="battery--level"></div>
+                                </battery-level>
+                            </div>
+                            <div class="device-card--body">
+                                <div class="device-card--body--row">
+                                    <connection-switch for="ble:smo2"
+                                                    class="connection-icon-switch"
+                                                    indicatorClass="connection-icon-switch--indicator">
+
+                                        <svg class="connection-icon-switch--icon icon">
+                                            <use href="#icon--bluetooth"></use>
+                                        </svg>
+                                        <div class="connection-icon-switch--indicator off"></div>
+                                    </connection-switch>
+                                    <div class="device-card--tile">
+                                        <h3 class="device-card--tile--header">Name</h3>
+                                        <data-view class="data-view device-card--tile--value"
+                                                prop="ble:smo2:name">--</data-view>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="smo2"
+                                                    use="ble:smo2">
+                                            <h3 class="device-card--tile--header">SmO2</h3>
+                                            <smo2-value class="data-view device-card--tile--value">--</smo2-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                       for="thb"
+                                                       use="ble:smo2">
+                                            <h3 class="device-card--tile--header">THb</h3>
+                                            <thb-value class="data-view device-card--tile--value">--</thb-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div> <!-- end moxy-monitor settings -->
+
+                    <!-- core-temp settings -->
+                    <div class="device-card">
+                        <div class="device-card--cont">
+                            <div class="device-card--header">
+                                <div></div>
+                                <div class="device-card--header--label">CoreTemp</div>
+                                <battery-level for="ble:coreTemp">
+                                    <div class="battery--level"></div>
+                                </battery-level>
+                            </div>
+                            <div class="device-card--body">
+                                <div class="device-card--body--row">
+                                    <connection-switch for="ble:coreTemp"
+                                                    class="connection-icon-switch"
+                                                    indicatorClass="connection-icon-switch--indicator">
+
+                                        <svg class="connection-icon-switch--icon icon">
+                                            <use href="#icon--bluetooth"></use>
+                                        </svg>
+                                        <div class="connection-icon-switch--indicator off"></div>
+                                    </connection-switch>
+                                    <div class="device-card--tile">
+                                        <h3 class="device-card--tile--header">Name</h3>
+                                        <data-view class="data-view device-card--tile--value"
+                                                prop="ble:coreTemp:name">--</data-view>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                    for="coreBodyTemperature"
+                                                    use="ble:coreTemp">
+                                            <h3 class="device-card--tile--header">Core</h3>
+                                            <core-body-temperature-value class="data-view device-card--tile--value">--</core-body-temperature-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                       for="skinTemperature"
+                                                       use="ble:coreTemp">
+                                            <h3 class="device-card--tile--header">Skin</h3>
+                                            <skin-temperature-value class="data-view device-card--tile--value">--</skin-temperature-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                    <div class="device-card--tile">
+                                    </div>
+                                    <div class="device-card--tile">
+                                        <source-switch class="source-switch"
+                                                       for="heartRate"
+                                                       use="ble:coreTemp">
+                                            <h3 class="device-card--tile--header">Heart Rate</h3>
+                                            <heart-rate-value class="data-view device-card--tile--value">--</heart-rate-value>
+                                            <svg class="toggle--button">
+                                                <use class="on" href="#icon--toggle--on"></use>
+                                                <use class="off" href="#icon--toggle--off"></use>
+                                            </svg>
+                                        </source-switch>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div> <!-- end moxy-monitor settings -->
+
+                    <!-- open bike control settings -->
+                    <div class="device-card">
+                        <div class="device-card--cont">
+                            <div class="device-card--header">
+                                <div></div>
+                                <div class="device-card--header--label">OpenBikeControl</div>
+                                <battery-level for="ble:openBikeControl">
+                                    <div class="battery--level"></div>
+                                </battery-level>
+                            </div>
+                            <div class="device-card--body">
+                                <div class="device-card--body--row">
+                                    <connection-switch for="ble:openBikeControl"
+                                                    class="connection-icon-switch"
+                                                    indicatorClass="connection-icon-switch--indicator">
+
+                                        <svg class="connection-icon-switch--icon icon">
+                                            <use href="#icon--bluetooth"></use>
+                                        </svg>
+                                        <div class="connection-icon-switch--indicator off"></div>
+                                    </connection-switch>
+                                    <div class="device-card--tile">
+                                        <h3 class="device-card--tile--header">Name</h3>
+                                        <data-view class="data-view device-card--tile--value"
+                                                prop="ble:openBikeControl:name">--</data-view>
+                                    </div>
+                                    <div class="device-card--tile"></div>
+                                    <div class="device-card--tile"></div>
+                                    <div class="device-card--tile"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div> <!-- end open bike control settings -->
+
+                                </section>
+                            </dialog>
+                        </dialog-sheet>
 
                 </div> <!-- end home-page-wrapper -->
             </div> <!-- end page-home -->
@@ -1492,557 +2042,6 @@
                 </div> <!-- section-stack end -->
                 <!-- redesign end -->
                 <div id="view--settings-settings" class="sub-tab active">
-
-                    <div class="protocol-settings settings-btn-row">
-                        <div class="protocol-btn flat-btn settings-switch-btn-cont">
-                            <protocol-switch for="ant:driver" id="switch-ant-driver" class="protocol-switch ant-switch off">
-                                <svg class="protocol-btn--icon icon" xmlns="http://www.w3.org/2000/svg"
-                                     height="24" viewBox="0 0 24 24" width="24">
-                                    <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
-                                    <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
-                                </svg>
-                                <span class="connection-switch--label protocol-btn--label">ANT+</span>
-                            </protocol-switch>
-                        </div>
-                    </div>
-
-                    <!-- controlable settings -->
-                    <div class="device-card border-top">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">Controllable</div>
-                                <div></div>
-                            </div>
-
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:controllable"
-                                                    indicatorClass="connection-icon-switch--indicator"
-                                                    class="connection-icon-switch">
-
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile name">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="device-card--tile--value"
-                                                prop="ble:controllable:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="power"
-                                                    use="ble:controllable">
-                                            <h3 class="device-card--tile--header">Power</h3>
-                                            <power-value class="data-view device-card--tile--value" prop="db:power1s">--</power-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="cadence"
-                                                       use="ble:controllable">
-                                            <h3 class="device-card--tile--header">Cadence</h3>
-                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="speed"
-                                                       use="ble:controllable">
-                                            <h3 class="device-card--tile--header">Speed</h3>
-                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="heartRate"
-                                                       use="ble:controllable">
-                                            <h3 class="device-card--tile--header">Heart Rate</h3>
-                                            <heart-rate-value class="data-view device-card--tile--value">--</heart-rate-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                                <!-- end ble controllable -->
-
-                            </div>
-                        </div>
-                    </div> <!-- end controlable settings -->
-
-                    <div class="device-card" id="ant-trainer-settings">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">ANT+ Trainer</div>
-                                <div></div>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ant:controllable"
-                                                    indicatorClass="connection-icon-switch--indicator"
-                                                    class="connection-icon-switch">
-                                        <svg class="connection-icon-switch--icon icon" xmlns="http://www.w3.org/2000/svg"
-                                             height="24" viewBox="0 0 24 24" width="24">
-                                            <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
-                                            <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile name">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="device-card--tile--value"
-                                                prop="ant:controllable:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="power"
-                                                    use="ant:controllable">
-                                            <h3 class="device-card--tile--header">Power</h3>
-                                            <power-value class="data-view device-card--tile--value">--</power-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="cadence"
-                                                    use="ant:controllable">
-                                            <h3 class="device-card--tile--header">Cadence</h3>
-                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="speed"
-                                                    use="ant:controllable">
-                                            <h3 class="device-card--tile--header">Speed</h3>
-                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="control"
-                                                    use="ant:controllable">
-                                            <h3 class="device-card--tile--header">Control</h3>
-                                            <div class="data-view device-card--tile--value">--</div>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- power-meter settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">Power Meter</div>
-                                <battery-level for="ble:powerMeter">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:powerMeter"
-                                                    id="switch-power-meter"
-                                                    indicatorClass="connection-icon-switch--indicator"
-                                                    class="connection-icon-switch">
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="data-view device-card--tile--value"
-                                                prop="ble:powerMeter:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="power"
-                                                    use="ble:powerMeter">
-                                            <h3 class="device-card--tile--header">Power</h3>
-                                            <power-value class="data-view device-card--tile--value" prop="db:power1s">--</power-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="cadence"
-                                                       use="ble:powerMeter">
-                                            <h3 class="device-card--tile--header">Cadence</h3>
-                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="speed"
-                                                       use="ble:powerMeter">
-                                            <h3 class="device-card--tile--header">Speed</h3>
-                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div> <!-- end power-meter settings -->
-
-                    <!-- cycling-speed-and-cadence settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">Speed and Cadence</div>
-                                <battery-level for="ble:speedCadenceSensor">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:speedCadenceSensor"
-                                                    class="connection-icon-switch"
-                                                    indicatorClass="connection-icon-switch--indicator">
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="data-view device-card--tile--value"
-                                                prop="ble:speedCadenceSensor:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="cadence"
-                                                    use="ble:speedCadenceSensor">
-                                            <h3 class="device-card--tile--header">Cadence</h3>
-                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="speed"
-                                                       use="ble:speedCadenceSensor">
-                                            <h3 class="device-card--tile--header">Speed</h3>
-                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div> <!-- end cycling-speed-and-cadence settings -->
-
-                    <!-- hrm settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">HRM</div>
-                                <battery-level for="ble:heartRateMonitor">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:heartRateMonitor"
-                                                    id="switch-hrm"
-                                                    indicatorClass="connection-icon-switch--indicator"
-                                                    class="connection-icon-switch">
-
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="device-card--tile--value"
-                                                prop="ble:heartRateMonitor:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="cadence"
-                                                    use="ble:heartRateMonitor">
-                                            <h3 class="device-card--tile--header">Cadence</h3>
-                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="heartRate"
-                                                    use="ble:heartRateMonitor">
-                                            <h3 class="device-card--tile--header">Heart Rate</h3>
-                                            <heart-rate-value id="hrm-heartRate"
-                                                            class="data-view device-card--tile--value">--</heart-rate-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-
-                                <!-- ant hrm -->
-                                <div class="device-card--body--row"
-                                    id="ant-hrm-settings"
-                                >
-                                    <connection-switch for="ant:hrm"
-                                                    id="switch-ant-hrm"
-                                                    indicatorClass="connection-icon-switch--indicator"
-                                                    class="connection-icon-switch">
-                                        <svg class="connection-icon-switch--icon icon" xmlns="http://www.w3.org/2000/svg"
-                                            height="24"
-                                            viewBox="0 0 24 24"
-                                            width="24">
-                                            <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
-                                            <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="device-card--tile--value"
-                                                prop="ant:hrm:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="heartRate"
-                                                    use="ant:hrm">
-                                            <h3 class="device-card--tile--header">Heart Rate</h3>
-                                            <heart-rate-value id="ant-heartRate"
-                                                            class="data-view device-card--tile--value">--</heart-rate-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div> <!-- end device-card--body--row -->
-                                <!-- end ant hrm -->
-                            </div>
-                        </div>
-                    </div> <!--end ant hrm settings -->
-
-                    <!-- moxy-monitor settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">Moxy</div>
-                                <battery-level for="ble:smo2">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:smo2"
-                                                    class="connection-icon-switch"
-                                                    indicatorClass="connection-icon-switch--indicator">
-
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="data-view device-card--tile--value"
-                                                prop="ble:smo2:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="smo2"
-                                                    use="ble:smo2">
-                                            <h3 class="device-card--tile--header">SmO2</h3>
-                                            <smo2-value class="data-view device-card--tile--value">--</smo2-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="thb"
-                                                       use="ble:smo2">
-                                            <h3 class="device-card--tile--header">THb</h3>
-                                            <thb-value class="data-view device-card--tile--value">--</thb-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div> <!-- end moxy-monitor settings -->
-
-                    <!-- core-temp settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">CoreTemp</div>
-                                <battery-level for="ble:coreTemp">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:coreTemp"
-                                                    class="connection-icon-switch"
-                                                    indicatorClass="connection-icon-switch--indicator">
-
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="data-view device-card--tile--value"
-                                                prop="ble:coreTemp:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="coreBodyTemperature"
-                                                    use="ble:coreTemp">
-                                            <h3 class="device-card--tile--header">Core</h3>
-                                            <core-body-temperature-value class="data-view device-card--tile--value">--</core-body-temperature-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="skinTemperature"
-                                                       use="ble:coreTemp">
-                                            <h3 class="device-card--tile--header">Skin</h3>
-                                            <skin-temperature-value class="data-view device-card--tile--value">--</skin-temperature-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="heartRate"
-                                                       use="ble:coreTemp">
-                                            <h3 class="device-card--tile--header">Heart Rate</h3>
-                                            <heart-rate-value class="data-view device-card--tile--value">--</heart-rate-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div> <!-- end moxy-monitor settings -->
-
-                    <!-- open bike control settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">OpenBikeControl</div>
-                                <battery-level for="ble:openBikeControl">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:openBikeControl"
-                                                    class="connection-icon-switch"
-                                                    indicatorClass="connection-icon-switch--indicator">
-
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="data-view device-card--tile--value"
-                                                prop="ble:openBikeControl:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div> <!-- end open bike control settings -->
 
                 </div> <!-- end settings--sub-tab -->
             </div> <!-- end settings page -->

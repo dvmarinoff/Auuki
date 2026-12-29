@@ -685,6 +685,10 @@ svg {
     letter-spacing: 1px;
 }
 
+.protocol-switch {
+    display: flex;
+    align-items: center;
+}
 .protocol-switch.on {
     color: var(--foreground-color);
 }
@@ -2568,14 +2572,20 @@ dialog {
 dialog::backdrop {
     background: var(--black);
     opacity: 0.9;
-    backdrop-filter: blur(2px);
+    backdrop-filter: blur(1px);
 }
 
-dialog.sheet {
+dialog-sheet {
+    display: contents;
+}
+
+.sheet {
     padding: 0;
+    margin: 0;
+    margin-top: auto;
     width: 100%;
     max-width: 100%;
-    height: 92dvh;
+    height: 95dvh;
     border: none;
     border-radius: 24px 24px 0 0;
     background: var(--chrome);
@@ -2587,14 +2597,15 @@ dialog.sheet {
 
     transform: translateY(100%);
     transition:
-        transform 0.42s cubic-bezier(0.32, 0.72, 0, 1),
-        display 0.42s allow-discrete,
-        overlay 0.42s allow-discrete;
+        transform 0.25s cubic-bezier(0.32, 0.72, 0, 1),
+        display 0.25s allow-discrete,
+        overlay 025s allow-discrete;
 }
 
-/* Open state */
 dialog.sheet[open] {
     transform: translateY(0);
+    display: flex;
+    flex-direction: column;
 }
 
 @starting-style {
@@ -2606,9 +2617,9 @@ dialog.sheet[open] {
 dialog.sheet::backdrop {
     background: rgba(0, 0, 0, 0);
     transition:
-        background 0.35s ease,
-        display 0.35s allow-discrete,
-        overlay 0.35s allow-discrete;
+        background 0.25s ease,
+        display 0.25s allow-discrete,
+        overlay 0.25s allow-discrete;
 }
 
 dialog.sheet[open]::backdrop {
@@ -2621,8 +2632,61 @@ dialog.sheet[open]::backdrop {
     }
 }
 
-.profile--form {
+.sheet .grabber-cont {
+    flex: none;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
 }
+
+.sheet .grabber {
+    width: 36px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 999px;
+    background: var(--white-opacity-03);
+}
+
+.sheet header {
+    height: 48px;
+    padding: 12px;
+
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+}
+
+.sheet header h3 {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--white);
+    text-align: center;
+}
+
+.sheet .cancel--button,
+.sheet .done--button {
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.sheet .cancel--button {
+    color: var(--gray);
+    justify-self: start;
+}
+
+.sheet .done--button {
+    color: var(--zone-blue);
+    justify-self: end;
+}
+
+.sheet section {
+    overflow: scroll;
+    padding-bottom: 10em;
+}
+
+
+
 .form--header {
     font-size: 20px;
     color: var(--white);
@@ -2767,7 +2831,7 @@ view-action, profile, o-auth  {
     align-items: center;
     justify-content: center;
     max-width: var(--inner-max-width);
-    margin: 0 auto 1em;
+    margin: 2.4em auto 1em;
 }
 
 .settings-switch-btn-cont {

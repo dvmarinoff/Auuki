@@ -2014,6 +2014,93 @@ class ModalError extends HTMLElement {
 customElements.define('modal-error', ModalError);
 
 
+class DialogSheet extends HTMLElement {
+    constructor() {
+        super();
+    }
+    connectedCallback() {
+        const self = this;
+        this.abortController = new AbortController();
+        this.signal = { signal: self.abortController.signal };
+
+        const buttonsAttribute = this.getAttribute('buttons');
+        if(!exists(buttonsAttribute)) {
+            console.error(`:DialogSheet needs buttons attribute defined`);
+        }
+
+        this.$openButtons = document.querySelectorAll(`.${buttonsAttribute}`);
+
+        this.$dialog = this.querySelector('dialog');
+        this.$cancelButton = this.querySelector('.cancel--button');
+        this.$doneButton = this.querySelector('.done--button');
+        this.$grabber = this.querySelector('.grabber');
+
+        if(exists(this.$openButtons) && !empty(this.$openButtons)) {
+            console.log(this.$openButtons);
+            this.$openButtons.forEach(function($button) {
+                $button.addEventListener('pointerup', self.onOpen.bind(self), self.signal);
+            });
+        }
+
+        if(exists(this.$cancelButton)) {
+            this.$cancelButton.addEventListener('pointerup', this.onClose.bind(this), this.signal);
+        }
+        if(exists(this.$doneButton)) {
+            this.$doneButton.addEventListener('pointerup', this.onClose.bind(this), this.signal);
+        }
+
+        // Interactive Swipe-Down to Dismiss
+        let startY = 0;
+        let currentY = 0;
+        let isDragging = false;
+
+        this.$grabber.addEventListener('pointerdown', (e) => {
+            isDragging = true;
+            startY = e.clientY;
+            self.$dialog.style.transition = 'none';
+            self.$dialog.setPointerCapture(e.pointerId);
+        });
+
+        this.$grabber.addEventListener('pointermove', (e) => {
+            if (!isDragging) return;
+            // Only allow dragging downward
+            currentY = Math.max(0, e.clientY - startY);
+            self.$dialog.style.transform = `translateY(${currentY}px)`;
+        });
+
+        self.$grabber.addEventListener('pointerup', () => {
+            if (!isDragging) return;
+            isDragging = false;
+            self.$dialog.style.transform = '';
+
+            if (currentY > 120) {
+                self.$dialog.close();
+            }
+            currentY = 0;
+        });
+    }
+    disconnectedCallback() {
+        this.abortController.abort();
+    }
+    onOpen(msg) {
+        this.$dialog.showModal();
+    }
+    onClose(result) {
+        this.$dialog.close();
+    }
+    render() {
+    }
+}
+
+customElements.define('dialog-sheet', DialogSheet);
+
+
+class DialogSheetButton extends HTMLElement {
+}
+
+customElements.define('dialog-sheet-button', DialogSheetButton);
+
+
 class VirtualStateSource extends DataView {
     postInit() {
         this.sources = ['power', 'speed'];
