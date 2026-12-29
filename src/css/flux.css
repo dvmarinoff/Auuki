@@ -261,8 +261,10 @@ input, svg, a,
 
 /* Variables */
 :root {
-    --ssb-font-family: 'Roboto', sans-serif;
-    --ssr-font-family: 'Roboto', sans-serif;
+    /* --ssb-font-family: 'Roboto', sans-serif; */
+    /* --ssr-font-family: 'Roboto', sans-serif; */
+    --ssb-font-family: 'Rubik', sans-serif;
+    --ssr-font-family: 'Rubik', sans-serif;
     --rubik: 'Rubik', sans-serif;
     font-variant-numeric: tabular-nums;
 }
@@ -737,11 +739,11 @@ svg {
     grid-row: 2;
 
     font-size: 1rem;
-    --data-tile--heading-font-size: 1.0em;
+    --data-tile--heading-font-size: 1.2em;
     --data-tile--value-font-size: 3.2em;
     --data-tile--unit-font-size: 1em;
 
-    --data-tile-small--heading-font-size: 1.0em;
+    --data-tile-small--heading-font-size: 1.2em;
     --data-tile-small--value-font-size: 2.6em;
     --data-tile-small--unit-font-size: 0.6em;
 
@@ -1338,21 +1340,23 @@ auto-start-counter {
 
 .bottom--control--bar {
     height: 36px;
-    margin: 12px 0px;
+    margin: 12px auto;
     padding: 0 0px 0 12px;
     border-radius: 24px;
+    width: 100%;
+    max-width: 720px;
 
     display: flex;
     align-items: center;
     justify-content: space-between;
-    width: 100%;
 }
 
 .bottom--nav--bar {
     height: 48px;
-    margin: 12px 0px;
+    margin: 12px auto;
     border-radius: 24px;
     width: 100%;
+    max-width: 720px;
 }
 
 #workout-name {
@@ -4597,4 +4601,3 @@ and (min-width: 1900px) {
     }
 }
 /* END Media Queries */
-
