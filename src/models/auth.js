@@ -323,8 +323,51 @@ function Auth(args = {}) {
         }
     }
 
+    // {
+    //     "services": {
+    //         "strava": String,
+    //         "intervals": String,
+    //         "trainingPeaks": String
+    //     },
+    //     "identifier": String,
+    //     "connections": {
+    //         "strava": {
+    //             "connected": Bool,
+    //             "features": {
+    //                 "autoActivityWrite": Bool
+    //             }
+    //         },
+    //         "intervals": {
+    //             "connected": Bool,
+    //             "features": {
+    //                 "autoActivityWrite": Bool,
+    //                 "autoCalendarRead": Bool,
+    //                 "autoSettingsRead": Bool
+    //             }
+    //         },
+    //         "trainingPeaks": {
+    //             "connected": Bool,
+    //             "features": NULL
+    //         }
+    //     }
+    // }
+    // ->
+    // {
+    //     connections: {
+    //         strava: {connected: Bool, features: {}},
+    //         intervals: {connected: Bool, features: {}},
+    //         trainingPeaks: {connected: Bool, features: {}}
+    //     }
+    // }
     async function status() {
         const url = `${api_uri}/api/rpc`;
+        const defaultResponse = {
+            connections: {
+                strava: {connected: false},
+                intervals: {connected: false},
+                trainingPeaks: {connected: false}
+            }
+        };
 
         try {
             const response = await fetch(url, {
@@ -351,8 +394,7 @@ function Auth(args = {}) {
                 trainingPeaks.update();
 
                 xf.dispatch('account', {identifier: body?.result?.identifier ?? ''});
-                // xf.dispatch('action:auth', ':password:profile');
-                xf.dispatch('services', body?.result);
+                xf.dispatch('connections', body?.result?.connections);
                 return body.result;
             }
             if(status === 403) {
@@ -360,8 +402,7 @@ function Auth(args = {}) {
 
                 xf.dispatch('account', {identifier: ''});
                 xf.dispatch('action:status', ':logout');
-                // xf.dispatch('action:auth', ':password:login');
-                return {strava: false, intervals: false, trainingPeaks: false};
+                return defaultResponse;
             }
             if(status === 500 || status === 405) {
                 console.log(`:api :no-api`);
@@ -370,10 +411,10 @@ function Auth(args = {}) {
                 _hasApi = false;
 
                 xf.dispatch('action:auth', ':no-api');
-                return {strava: false, intervals: false, trainingPeaks: false};
+                return defaultResponse;
             }
 
-            return {strava: false, intervals: false, trainingPeaks: false};
+            return defaultResponse;
         } catch(error) {
             console.log(`:api :no-api`);
             console.log(error);

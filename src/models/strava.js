@@ -116,12 +116,43 @@ function Strava(args = {}) {
         }
     }
 
+    // {autoActivityWrite: Bool}
+    // ->
+    // Bool
+    async function postFeatures(features) {
+        const url = `${api_uri}/api/strava/features`;
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    autoActivityWrite: features.autoActivityWrite,
+                }),
+            });
+
+            if(response.ok) {
+                return true;
+            }
+            if(response.status === 403) {
+                console.log(`:api :no-auth`);
+                xf.dispatch('ui:modal:error:open', DialogMsg.noAuth);
+            }
+            return false;
+        } catch(error) {
+            console.log(error);
+            return false;
+        }
+    }
+
     return Object.freeze({
         connect,
         disconnect,
         paramsHandler,
         uploadWorkout,
         update,
+        postFeatures,
     });
 }
 

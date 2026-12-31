@@ -322,6 +322,38 @@ function Intervals(args = {}) {
         }
     }
 
+    // {autoActivityWrite: Bool, autoCalendarRead: Bool, autoSettingsRead: Bool}
+    // ->
+    // Bool
+    async function postFeatures(features) {
+        const url = `${api_uri}/api/intervals/features`;
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    autoActivityWrite: features.autoActivityWrite,
+                    autoCalendarRead: features.autoCalendarRead,
+                    autoSettingsRead: features.autoSettingsRead,
+                }),
+            });
+
+            if(response.ok) {
+                return true;
+            }
+            if(response.status === 403) {
+                console.log(`:api :no-auth`);
+                xf.dispatch('ui:modal:error:open', DialogMsg.noAuth);
+            }
+            return false;
+        } catch(error) {
+            console.log(error);
+            return false;
+        }
+    }
+
     return Object.freeze({
         connect,
         disconnect,
@@ -331,6 +363,7 @@ function Intervals(args = {}) {
         wod,
         getAthlete,
         athleteToSettings,
+        postFeatures,
 
         wodMock,
     });

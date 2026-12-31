@@ -1381,6 +1381,8 @@ auto-start-counter {
 .watch {
     grid-area: 1 / 4 / 2 / 7;
     justify-self: right;
+    display: flex;
+    align-items: center;
 }
 
 .watch .btn {
@@ -1388,7 +1390,8 @@ auto-start-counter {
 }
 
 .control--btn {
-    display: inline-block;
+    display: flex;
+    align-items: center;
     margin: 0px 1.2em;
 }
 
@@ -2053,19 +2056,18 @@ navigation-action {
     padding: var(--section-stack-padding);
 
     .section-stack-header {
-        font-size: 11px;
+        font-size: 14px;
         font-weight: 700;
         width: 100%;
         min-width: var(--section-width-min);
         max-width: var(--section-width-max);
         margin: 0 auto;
         color: var(--gray);
-        text-transform: uppercase;
+        /* text-transform: uppercase; */
         text-align: left;
-        letter-spacing: 1.2px;
+        letter-spacing: 1px;
     }
 }
-
 
 .section {
     display: grid;
@@ -2179,6 +2181,24 @@ navigation-action {
     &.inactive {
         color: var(--gray);
         background-color: var(--white-opacity-01);
+    }
+}
+
+.round-button {
+    width: 36px;
+    height: 36px;
+    /* border: 1px solid var(--white-opacity-01); */
+    /* background-color: var(--chrome); */
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    cursor: pointer;
+
+    svg {
+        width: 24px;
+        height: 24px;
     }
 }
 
@@ -2573,7 +2593,7 @@ dialog {
     z-index: 4;
 }
 
-dialog::backdrop {
+dialog.modal::backdrop {
     background: var(--black);
     opacity: 0.9;
     backdrop-filter: blur(1px);
@@ -2589,10 +2609,10 @@ dialog-sheet {
     margin-top: auto;
     width: 100%;
     max-width: 100%;
-    height: 95dvh;
+    height: 98dvh;
     border: none;
     border-radius: 24px 24px 0 0;
-    background: var(--chrome);
+    background: var(--dark);
     color: var(--gray);
     box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.18);
     overflow: hidden;
@@ -2652,8 +2672,8 @@ dialog.sheet[open]::backdrop {
 }
 
 .sheet header {
-    height: 48px;
-    padding: 12px;
+    height: 36px;
+    padding: 0 12px;
 
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -2665,13 +2685,6 @@ dialog.sheet[open]::backdrop {
     font-weight: 700;
     color: var(--white);
     text-align: center;
-}
-
-.sheet .cancel--button,
-.sheet .done--button {
-    border: none;
-    background: none;
-    cursor: pointer;
 }
 
 .sheet .cancel--button {

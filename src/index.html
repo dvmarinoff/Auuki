@@ -405,11 +405,35 @@
                                     <div class="grabber"></div>
                                 </div>
                                 <header>
-                                    <button class="cancel--button">Cancel</button>
+                                    <button class="cancel--button round-button refractive-glass">
+                                        <svg>
+                                            <use href="#icon--close"></use>
+                                        </svg>
+                                    </button>
                                     <h3>Devices</h3>
-                                    <button class="done--button">Done</button>
+                                    <button class="done--button round-button refractive-glass">
+                                        <svg>
+                                            <use href="#icon--check"></use>
+                                        </svg>
+                                    </button>
                                 </header>
                                 <section>
+                                    <!-- ant-device-request -->
+                                    <ant-device-request id="ant-device-request">
+                                        <div class="device-request--wrapper">
+                                            <div id="device-request--list" class="device-request--list">
+                                            </div> <!-- end device-request--list -->
+                                            <div class="device-request--controls">
+                                                <div id="device-request--status"
+                                                    class="device-request--status">Searching ...</div>
+                                                <div></div>
+                                                <button id="device-request--cancel"
+                                                        class="device-request--cancel">Cancel</button>
+                                                <button id="device-request--pair"
+                                                        class="device-request--pair">Pair</button>
+                                            </div> <!-- end device-request--controls -->
+                                        </div> <!-- end device-request--wrapper -->
+                                    </ant-device-request> <!-- end ant-device-request -->
                     <div class="protocol-settings settings-btn-row">
                         <div class="protocol-btn flat-btn settings-switch-btn-cont">
                             <protocol-switch for="ant:driver" id="switch-ant-driver" class="protocol-switch ant-switch off">
@@ -1210,22 +1234,6 @@
 
             <div id="settings-page" class="page" page="settings">
 
-                <!-- ant-device-request -->
-                <ant-device-request id="ant-device-request">
-                    <div class="device-request--wrapper">
-                        <div id="device-request--list" class="device-request--list">
-                        </div> <!-- end device-request--list -->
-                        <div class="device-request--controls">
-                            <div id="device-request--status"
-                                 class="device-request--status">Searching ...</div>
-                            <div></div>
-                            <button id="device-request--cancel"
-                                    class="device-request--cancel">Cancel</button>
-                            <button id="device-request--pair"
-                                    class="device-request--pair">Pair</button>
-                        </div> <!-- end device-request--controls -->
-                    </div> <!-- end device-request--wrapper -->
-                </ant-device-request> <!-- end ant-device-request -->
                 <header class="page--header header--tab--group library--switch--heading">
                     Settings
                 </header>
@@ -1595,29 +1603,25 @@
                             id="connection--intervals--user--disconnected"
                             class="section connection-intervals user disconnected hidden">
                             <img class="connectin--logo" alt="Intervals.icu" src="./images/connections/logo-intervals-big.svg"/>
-                            <p>Permissions</p>
+                            <p>Supported Features</p>
                             <article class="connection--options">
                                 <div class="connection--option">
                                     <svg width="24" height="24">
                                         <use href="#icon--upload" />
                                     </svg>
-                                    <p>Upload activites</p>
-                                    <switch-toggle
-                                        id="toggle--connection--intervals--upload"
-                                        class="switch-toggle active">
-                                        <div class="toggle"></div>
-                                    </switch-toggle>
+                                    <p>Upload finished workouts</p>
+                                </div>
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--download" />
+                                    </svg>
+                                    <p>Download planned workouts</p>
                                 </div>
                                 <div class="connection--option">
                                     <svg width="24" height="24">
                                         <use href="#icon--sync" />
                                     </svg>
-                                    <p>Sync planned workouts</p>
-                                    <switch-toggle
-                                        id="toggle--connection--intervals--sync"
-                                        class="switch-toggle active">
-                                        <div class="toggle"></div>
-                                    </switch-toggle>
+                                    <p>Sync FTP, Weight, HR max</p>
                                 </div>
                             </article>
                             <view-action
@@ -1643,29 +1647,35 @@
                                     <p>Upload activities automatically</p>
                                     <switch-toggle
                                         id="toggle--connection--intervals--upload"
-                                        class="switch-toggle active">
+                                        class="switch-toggle"
+                                        prop="intervalsAutoActivityWrite"
+                                    >
                                         <div class="toggle"></div>
                                     </switch-toggle>
                                 </div>
                                 <div class="connection--option">
                                     <svg width="24" height="24">
-                                        <use href="#icon--sync" />
+                                        <use href="#icon--download" />
                                     </svg>
                                     <p>Download planned workouts automatically</p>
                                     <switch-toggle
                                         id="toggle--connection--intervals--sync"
-                                        class="switch-toggle active">
+                                        class="switch-toggle"
+                                        prop="intervalsAutoCalendarRead"
+                                    >
                                         <div class="toggle"></div>
                                     </switch-toggle>
                                 </div>
                                 <div class="connection--option">
                                     <svg width="24" height="24">
-                                        <use href="#icon--sync" />
+                                        <use href="#icon--download" />
                                     </svg>
-                                    <p>Update athelete settings automatically</p>
+                                    <p>Download athelete settings automatically</p>
                                     <switch-toggle
                                         id="toggle--connection--intervals--sync"
-                                        class="switch-toggle active">
+                                        class="switch-toggle active"
+                                        prop="intervalsAutoSettingsRead"
+                                    >
                                         <div class="toggle"></div>
                                     </switch-toggle>
                                 </div>
@@ -1696,18 +1706,20 @@
                             id="connection--strava--user--disconnected"
                             class="section connection-strava user disconnected hidden">
                             <img class="connectin--logo" alt="Powered by Strava" src="./images/connections/logo-strava-powered-by.svg"/>
-                            <p>Permissions</p>
+                            <p>Supported features</p>
                             <article class="connection--options">
                                 <div class="connection--option">
                                     <svg width="24" height="24">
                                         <use href="#icon--upload" />
                                     </svg>
                                     <p>Upload activites</p>
-                                    <switch-toggle
-                                        id="toggle--connection--intervals--upload"
-                                        class="switch-toggle active">
-                                        <div class="toggle"></div>
-                                    </switch-toggle>
+                                </div>
+
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--sync" />
+                                    </svg>
+                                    <p>Sync FTP, Weight, HR Max</p>
                                 </div>
                             </article>
                             <view-action
@@ -1731,7 +1743,9 @@
                                     <p>Upload activities automatically</p>
                                     <switch-toggle
                                         id="toggle--connection--intervals--upload"
-                                        class="switch-toggle active">
+                                        class="switch-toggle"
+                                        prop="stravaAutoActivityWrite"
+                                    >
                                         <div class="toggle"></div>
                                     </switch-toggle>
                                 </div>
@@ -1783,7 +1797,7 @@
                     </section>
 
                     <auth-forms>
-                        <dialog id="dialog--form--login">
+                        <dialog id="dialog--form--login" class="modal">
                             <form id="form--login"
                                 class="profile--form modal--section active">
                                 <h2 class="form--header">Sign in</h2>
@@ -1836,7 +1850,7 @@
                             </form>
                         </dialog>
 
-                        <dialog id="dialog--form--register">
+                        <dialog id="dialog--form--register" class="modal">
                             <form id="form--register"
                                 class="form--register modal--section">
                                 <h2 class="form--header">Create a profile</h2>
@@ -1905,7 +1919,7 @@
                             </form>
                         </dialog>
 
-                        <dialog id="dialog--form--forgot">
+                        <dialog id="dialog--form--forgot" class="modal">
                             <form id="form--forgot"
                                   class="profile--form modal--section">
                                 <h2 class="form--header">Reset password</h2>
@@ -1945,7 +1959,7 @@
                             </form>
                         </dialog>
 
-                        <dialog id="dialog--form--reset">
+                        <dialog id="dialog--form--reset" class="modal">
                             <form id="form--reset"
                                   class="profile--form modal--section">
                                 <h2 class="form--header">New password</h2>
@@ -2000,7 +2014,7 @@
                             </form>
                         </dialog>
 
-                        <dialog id="dialog--form--delete">
+                        <dialog id="dialog--form--delete" class="modal">
                             <form id="form--delete"
                                 class="profile--form modal--section active">
                                 <h2 class="form--header">Delete Account</h2>
@@ -2270,6 +2284,10 @@
                 <path d="M10.8167 16V7.85L8.26005 10.45L6.88337 9L11.8001 4L16.7168 9L15.3401 10.45L12.7834 7.85V16H10.8167ZM5.90003 20C5.36247 20 4.9003 19.8033 4.51352 19.41C4.12674 19.0167 3.93335 18.5467 3.93335 18V15H5.90003V18H17.7001V15H19.6668V18C19.6668 18.5467 19.4734 19.0167 19.0866 19.41C18.6999 19.8033 18.2377 20 17.7001 20H5.90003Z" fill="white"/>
             </symbol>
 
+            <symbol id="icon--download" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M11.8001 16L6.88337 11L8.26005 9.55L10.8167 12.15V4H12.7834V12.15L15.3401 9.55L16.7168 11L11.8001 16ZM5.90003 20C5.36247 20 4.9003 19.8033 4.51352 19.41C4.12674 19.0167 3.93335 18.5467 3.93335 18V15H5.90003V18H17.7001V15H19.6668V18C19.6668 18.5467 19.4734 19.0167 19.0866 19.41C18.6999 19.8033 18.2377 20 17.7001 20H5.90003Z" fill="white"/>
+            </symbol>
+
             <symbol id="icon--sync"  width="24" height="24" viewBox="0 0 24 24">
                 <path d="M3.93335 20V18H6.63754L6.2442 17.65C5.43786 16.8367 4.85113 15.95 4.48402 14.99C4.11691 14.03 3.93335 13.05 3.93335 12.05C3.93335 10.1967 4.47746 8.55 5.5657 7.11C6.65393 5.67 8.07649 4.71667 9.8334 4.25V6.35C8.65339 6.78333 7.70282 7.52 6.98171 8.56C6.26059 9.6 5.90003 10.7633 5.90003 12.05C5.90003 12.8033 6.04098 13.5333 6.32287 14.24C6.60476 14.9467 7.03743 15.6 7.62088 16.2L7.86671 16.45V14H9.8334V20H3.93335ZM13.7668 19.75V17.65C14.9468 17.2167 15.8973 16.48 16.6185 15.44C17.3396 14.4 17.7001 13.2367 17.7001 11.95C17.7001 11.1967 17.5592 10.4667 17.2773 9.76C16.9954 9.05333 16.5627 8.4 15.9793 7.8L15.7334 7.55V10H13.7668V4H19.6668V6H16.9626L17.356 6.35C18.1557 7.17 18.7425 8.05667 19.1161 9.01C19.4898 9.96333 19.6734 10.9433 19.6668 11.95C19.6668 13.8033 19.1227 15.45 18.0345 16.89C16.9462 18.33 15.5237 19.2833 13.7668 19.75Z" fill="white"/>
             </symbol>
@@ -2294,6 +2312,14 @@
 
             <symbol id="icon--heart--ecg" viewBox="0 0 24 24" height="24px" width="24px" fill="white">
 <path d="M16.13,3q2.5,0 4.19,1.85T22,9.25q0,0.45-0.05,0.89T21.78,11H15.53l-1.7-2.55q-0.13-0.2-0.35-0.32T13,8q-0.32,0-0.59,0.2T12.05,8.7L10.7,12.75l-0.88-1.3q-0.13-0.2-0.35-0.32T9,11H2.23Q2.1,10.58 2.05,10.14T2,9.27Q2,6.7 3.68,4.85T7.85,3q1.2,0 2.26,0.47T12,4.8q0.8-0.85 1.86-1.32T16.13,3ZM12,21q-0.45,0-0.86-0.16q-0.41-0.16-0.74-0.49L3.7,13.63q-0.15-0.15-0.27-0.3T3.18,13H8.45l1.7,2.55q0.13,0.2 0.35,0.33T10.98,16q0.32,0 0.6-0.2t0.38-0.5l1.35-4.05l0.85,1.3q0.15,0.2 0.38,0.33T15,13h5.8q-0.13,0.15-0.25,0.3T20.3,13.6l-6.73,6.75q-0.33,0.32-0.72,0.49T12,21Z"/>
+            </symbol>
+
+            <symbol id="icon--close" viewBox="0 0 24 24" height="24px" width="24px">
+                <path d="M6.4,19L5,17.6L10.6,12L5,6.4L6.4,5L12,10.6L17.6,5L19,6.4L13.4,12L19,17.6L17.6,19L12,13.4L6.4,19Z"/>
+            </symbol>
+
+            <symbol id="icon--check" viewBox="0 0 24 24" height="24px" width="24px">
+                <path d="M9.55,18l-5.7-5.7l1.43-1.42l4.28,4.28l9.18-9.18L20.15,7.4L9.55,18Z"/>
             </symbol>
         </svg>
     </body>

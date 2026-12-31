@@ -1,5 +1,7 @@
 import { xf, exists, equals } from './functions.js';
 import { models } from './models/models.js';
+import intervals from './models/intervals.js';
+import strava from './models/strava.js';
 import { Sound } from './sound.js';
 import { idb } from './storage/idb.js';
 import { ControlMode, } from './ble/enums.js';
@@ -109,8 +111,19 @@ let db = {
     antSearchList: [],
     antDeviceId: {},
 
-    // Services
-    services: {strava: false, intervals: false, trainingPeaks: false},
+    // Connections
+    connections: {
+        intervals: false,
+        strava: false,
+        trainingPeaks: false
+    },
+    intervalsAutoActivityWrite: false,
+    intervalsAutoCalendarRead: false,
+    intervalsAutoSettingsRead: false,
+    stravaAutoActivityWrite: false,
+    trainingPeaksAutoActivityWrite: false,
+    trainingPeaksAutoCalenderRead: false,
+
     account: {identifier: ''},
 };
 
@@ -364,10 +377,21 @@ xf.reg('ui:workout:upload', async function(files, db) {
     }
 
 });
-xf.reg('watch:stopped', (_, db) => {
+xf.reg('watch:stopped', async (_, db) => {
     try {
-        models.activity.createFromCurrent(db);
+        let id = models.activity.createFromCurrent(db);
         xf.dispatch('activity:save:success');
+
+        if(db.intervalsAutoActivityWrite) {
+            models.activity.upload('intervals', id);
+        }
+        if(db.stravaAutoActivityWrite) {
+            models.activity.upload('strava', id);
+        }
+        if(db.trainingPeaksAutoActivityWrite) {
+            models.activity.upload('trainingPeaks', id);
+        }
+
     } catch (err) {
         console.error(`Error on activity save: `, err);
         xf.dispatch('activity:save:fail');
@@ -426,11 +450,65 @@ xf.reg('auth', (x, db) => {
     // TODO: remove?
 });
 
-xf.reg('services', (x, db) => {
-    db.services = Object.assign(db.services, x);
+xf.reg('connections', (x, db) => {
+    const connections = {
+        intervals: x.intervals.connected,
+        strava: x.strava.connected,
+        trainingPeaks: x.trainingPeaks.connected,
+    };
+    db.connections = connections;
+
+    db.intervalsAutoActivityWrite = x.intervals.features?.autoActivityWrite ?? false;
+    db.intervalsAutoCalendarRead = x.intervals.features?.autoCalendarRead ?? false;
+    db.intervalsAutoSettingsRead = x.intervals.features?.autoSettingsRead ?? false;
+    db.stravaAutoActivityWrite = x.strava.features?.autoActivityWrite ?? false;
+    models.planned.restore(db);
 });
+
 xf.reg('account', (x, db) => {
     db.account = {identifier: x?.identifier ?? ''};
+});
+
+xf.reg('intervalsAutoActivityWrite', (x, db) => {
+    db.intervalsAutoActivityWrite = x;
+
+    const features = {
+        autoActivityWrite: db.intervalsAutoActivityWrite,
+        autoCalendarRead: db.intervalsAutoCalendarRead,
+        autoSettingsRead: db.intervalsAutoSettingsRead,
+    };
+    intervals.postFeatures(features);
+});
+
+xf.reg('intervalsAutoCalendarRead', (x, db) => {
+    db.intervalsAutoCalendarRead = x;
+
+    const features = {
+        autoActivityWrite: db.intervalsAutoActivityWrite,
+        autoCalendarRead: db.intervalsAutoCalendarRead,
+        autoSettingsRead: db.intervalsAutoSettingsRead,
+    };
+    intervals.postFeatures(features);
+});
+
+xf.reg('intervalsAutoSettingsRead', (x, db) => {
+    db.intervalsAutoSettingsRead = x;
+
+    const features = {
+        autoActivityWrite: db.intervalsAutoActivityWrite,
+        autoCalendarRead: db.intervalsAutoCalendarRead,
+        autoSettingsRead: db.intervalsAutoSettingsRead,
+    };
+    intervals.postFeatures(features);
+});
+
+xf.reg('stravaAutoActivityWrite', (x, db) => {
+    db.stravaAutoActivityWrite = x;
+
+    const features = {
+        autoActivityWrite: db.stravaAutoActivityWrite,
+    };
+    strava.postFeatures(features);
 });
 
 
@@ -460,7 +538,6 @@ xf.reg('app:start', async function(_, db) {
     db.workouts = await models.workouts.restore();
     db.activity = await models.activity.restore();
     db.workout = models.workout.restore(db);
-    models.planned.restore();
 
     await models.session.restore(db);
     xf.dispatch('workout:restore');

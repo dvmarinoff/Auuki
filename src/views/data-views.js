@@ -1717,21 +1717,6 @@ class NavigationStack extends HTMLElement {
 customElements.define('navigation-stack', NavigationStack);
 
 
-class SwitchToggle extends HTMLElement {
-
-    constructor() {
-        super();
-    }
-    connectedCallback() {
-        const self = this;
-        this.abortController = new AbortController();
-        this.signal = { signal: self.abortController.signal };
-    }
-}
-
-customElements.define('switch-toggle', SwitchToggle);
-
-
 // TODO:
 // - use data-<prop name> properties instead of attributes
 // - get them with this.dataset.<data name>
@@ -1770,6 +1755,7 @@ class ViewAction extends HTMLElement {
 }
 
 customElements.define('view-action', ViewAction);
+
 
 
 class BatteryLevel extends HTMLElement {
@@ -1885,7 +1871,11 @@ class OAuth extends HTMLElement {
         this.signal = { signal: self.abortController.signal };
 
         this.account = {indentifier: ''};
-        this.services = {strava: false, intervals: false, trainingPeaks: false};
+        this.connections =  {
+            strava: {connected: false},
+            intervals: {connected: false},
+            trainingPeaks: {connected: false}
+        };
 
         // sections
         this.$intervalsSectionGuest = self.querySelector('#connection--intervals--guest');
@@ -1896,24 +1886,19 @@ class OAuth extends HTMLElement {
         this.$stravaSectionUserDisconnected = self.querySelector('#connection--strava--user--disconnected');
         this.$stravaSectionUserConnected = self.querySelector('#connection--strava--user--connected');
 
-        // // connection buttons
-        // this.$intervalsConnectButton = self.querySelector('#button--intervals--connect');
-        // this.$stravaConnectButton = self.querySelector('#button--strava--connect');
-        // this.$tpConnectButton = self.querySelector('#button--tp--connect');
-        // // disconnect buttons
-        // this.$intervalsDisconnectButton = self.querySelector('#button--intervals--connect');
-        // this.$stravaDisconnectButton = self.querySelector('#button--strava--connect');
-        // this.$tpDisconnectButton = self.querySelector('#button--tp--connect');
+        // this.$trainingPeaksSectionGuest = self.querySelector('#connection--training-peaks--guest');
+        // this.$trainingPeaksSectionUserDisconnected = self.querySelector('#connection--training-peaks--user--disconnected');
+        // this.$trainingPeaksSectionUserConnected = self.querySelector('#connection--training-peaks--user--connected');
 
         xf.sub('action:oauth', self.onAction.bind(this), this.signal);
-        xf.sub('db:services', self.onServices.bind(this), this.signal);
+        xf.sub('db:connections', self.onConnections.bind(this), this.signal);
         xf.sub('db:account', self.onAccount.bind(this), this.signal);
     }
     disconnectedCallback() {
         this.abortController.abort();
     }
-    onServices(value) {
-        this.services = value;
+    onConnections(value) {
+        this.connections = value;
         this.render();
     }
     onAccount(value) {
@@ -1922,19 +1907,17 @@ class OAuth extends HTMLElement {
     }
     onAction(action) {
         const self = this;
-        console.log(`oauth ${action}`);
 
-        let service = action.split(':')[1];
+        let connection = action.split(':')[1];
 
-        if(service === 'strava' ||
-           service === 'intervals' ||
-           service === 'trainingPeaks') {
+        if(connection === 'strava' ||
+           connection === 'intervals' ||
+           connection === 'trainingPeaks') {
 
-            console.log(this.services[service]);
-            if(this.services[service]) {
-                models.api[service].disconnect();
+            if(this.connections[connection]) {
+                models.api[connection].disconnect();
             } else {
-                models.api[service].connect();
+                models.api[connection].connect();
             }
             return;
         }
@@ -1947,13 +1930,19 @@ class OAuth extends HTMLElement {
             this.$stravaSectionUserDisconnected.classList.add('hidden');
             this.$stravaSectionUserConnected.classList.add('hidden');
 
+            // this.$trainingPeaksSectionUserDisconnected.classList.add('hidden');
+            // this.$trainingPeaksSectionUserConnected.classList.add('hidden');
+
             this.$intervalsSectionGuest.classList.remove('hidden');
             this.$stravaSectionGuest.classList.remove('hidden');
+            // this.$trainingPeaksSectionGuest.classList.remove('hidden');
         } else {
             this.$intervalsSectionGuest.classList.add('hidden');
             this.$stravaSectionGuest.classList.add('hidden');
+            // this.$trainingPeaksSectionGuest.classList.add('hidden');
 
-            if(this.services.intervals) {
+            // if(this.connections.intervals.connected) {
+            if(this.connections.intervals) {
                 this.$intervalsSectionUserDisconnected.classList.add('hidden');
                 this.$intervalsSectionUserConnected.classList.remove('hidden');
             } else {
@@ -1961,12 +1950,22 @@ class OAuth extends HTMLElement {
                 this.$intervalsSectionUserDisconnected.classList.remove('hidden');
             }
 
-            if(this.services.strava) {
+            // if(this.connections.strava.connected) {
+            if(this.connections.strava) {
                 this.$stravaSectionUserDisconnected.classList.add('hidden');
                 this.$stravaSectionUserConnected.classList.remove('hidden');
             } else {
                 this.$stravaSectionUserConnected.classList.add('hidden');
                 this.$stravaSectionUserDisconnected.classList.remove('hidden');
+            }
+
+            // if(this.connections.trainingPeaks.connected) {
+            if(this.connections.trainingPeaks) {
+                // this.$trainingPeaksSectionUserDisconnected.classList.add('hidden');
+                // this.$trainingPeaksSectionUserConnected.classList.remove('hidden');
+            } else {
+                // this.$trainingPeaksSectionUserConnected.classList.add('hidden');
+                // this.$trainingPeaksSectionUserDisconnected.classList.remove('hidden');
             }
         }
     }
@@ -1975,6 +1974,28 @@ class OAuth extends HTMLElement {
 customElements.define('o-auth', OAuth);
 
 
+class SwitchToggle extends DataView {
+    constructor() {
+        super();
+    }
+    subs() {
+        xf.sub(`db:${this.prop}`, this.onUpdate.bind(this), this.signal);
+        this.addEventListener('pointerup', this.onPointerup.bind(this), this.signal);
+    }
+    onPointerup(e) {
+        xf.dispatch(`${this.prop}`, !this.state);
+    }
+    render() {
+        if(this.state === true) {
+            this.classList.add('active');
+        }
+        if(this.state === false) {
+            this.classList.remove('active');
+        }
+    }
+}
+
+customElements.define('switch-toggle', SwitchToggle);
 
 
 class ModalError extends HTMLElement {
@@ -2036,7 +2057,6 @@ class DialogSheet extends HTMLElement {
         this.$grabber = this.querySelector('.grabber');
 
         if(exists(this.$openButtons) && !empty(this.$openButtons)) {
-            console.log(this.$openButtons);
             this.$openButtons.forEach(function($button) {
                 $button.addEventListener('pointerup', self.onOpen.bind(self), self.signal);
             });
@@ -2049,35 +2069,35 @@ class DialogSheet extends HTMLElement {
             this.$doneButton.addEventListener('pointerup', this.onClose.bind(this), this.signal);
         }
 
-        // Interactive Swipe-Down to Dismiss
-        let startY = 0;
-        let currentY = 0;
-        let isDragging = false;
+        // Swipe down to Dismiss
+        // let startY = 0;
+        // let currentY = 0;
+        // let isDragging = false;
 
-        this.$grabber.addEventListener('pointerdown', (e) => {
-            isDragging = true;
-            startY = e.clientY;
-            self.$dialog.style.transition = 'none';
-            self.$dialog.setPointerCapture(e.pointerId);
-        });
+        // this.$grabber.addEventListener('pointerdown', (e) => {
+        //     isDragging = true;
+        //     startY = e.clientY;
+        //     self.$dialog.style.transition = 'none';
+        //     self.$dialog.setPointerCapture(e.pointerId);
+        // });
 
-        this.$grabber.addEventListener('pointermove', (e) => {
-            if (!isDragging) return;
-            // Only allow dragging downward
-            currentY = Math.max(0, e.clientY - startY);
-            self.$dialog.style.transform = `translateY(${currentY}px)`;
-        });
+        // this.$grabber.addEventListener('pointermove', (e) => {
+        //     if (!isDragging) return;
+        //     // Only allow dragging downward
+        //     currentY = Math.max(0, e.clientY - startY);
+        //     self.$dialog.style.transform = `translateY(${currentY}px)`;
+        // });
 
-        self.$grabber.addEventListener('pointerup', () => {
-            if (!isDragging) return;
-            isDragging = false;
-            self.$dialog.style.transform = '';
+        // self.$grabber.addEventListener('pointerup', () => {
+        //     if (!isDragging) return;
+        //     isDragging = false;
+        //     self.$dialog.style.transform = '';
 
-            if (currentY > 120) {
-                self.$dialog.close();
-            }
-            currentY = 0;
-        });
+        //     if (currentY > 120) {
+        //         self.$dialog.close();
+        //     }
+        //     currentY = 0;
+        // });
     }
     disconnectedCallback() {
         this.abortController.abort();

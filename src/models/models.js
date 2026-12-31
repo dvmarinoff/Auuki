@@ -1,7 +1,7 @@
 import { xf, exists, existance, empty, equals, mavg, avg, max,
          first, second, last, clamp, toFixed, isArray,
          isString, isObject, parseBool } from '../functions.js';
-import { appColors } from './enums.js';
+import { appColors, OAuthService } from './enums.js';
 
 import { inRange, dateToDashString, getStartEndOfWeek, isoDate, isToday, timeDiff, pad } from '../utils.js';
 
@@ -861,6 +861,8 @@ class Activity extends Model {
         this.add(summary, db.activity);
         idb.put('activity', record);
         xf.dispatch('activity:add', summary);
+
+        return id;
     }
     add(activity, activityList) {
         activityList.unshift(activity);
@@ -874,6 +876,7 @@ class Activity extends Model {
         idb.remove('activity', id);
     }
     async upload(service, id) {
+        console.log(`:activity :upload :service ${service}, :id ${id}`);
         let record = await idb.get('activity', id);
 
         if(service === 'strava' ||
@@ -1138,7 +1141,25 @@ class Workouts extends Model {
 }
 
 function yesterdayOrOlder(timestamp) {
-    return new Date().getDate() - new Date(timestamp).getDate() > 0;
+    const saved = new Date(timestamp);
+    const savedTime = saved.getTime();
+    if(Number.isNaN(savedTime)) return true;
+
+    const today = new Date();
+    const startOfSavedDay = new Date(
+        saved.getFullYear(), saved.getMonth(), saved.getDate()
+    ).getTime();
+    const startOfToday = new Date(
+        today.getFullYear(), today.getMonth(), today.getDate()
+    ).getTime();
+    return startOfSavedDay < startOfToday;
+}
+
+function oneHourOrOlder(timestamp) {
+    const savedTime = new Date(timestamp).getTime();
+    if(Number.isNaN(savedTime)) return true;
+    const oneHour = 60 * 60 * 1000;
+    return (Date.now() - savedTime) >= oneHour;
 }
 
 // TODO:
@@ -1181,16 +1202,28 @@ class Planned {
     isEmpty() {
         return this.data.workouts.length === 0;
     }
-    restore() {
-        console.log(':planned :restore');
+    restore(db) {
+        console.log(':planned :restore :auto', db.intervalsAutoCalendarRead);
 
         this.data = this.storage.restore();
 
-        if(yesterdayOrOlder(this.data.modified.intervals)) {
-            console.log(`:planned :outdated :calling :wod 'intervals'`);
-            this.getAthlete('intervals');
-            this.wod('intervals');
-            return;
+        if(db.intervalsAutoSettingsRead) {
+            this.getAthlete(OAuthService.intervals);
+        }
+
+        if(db.intervalsAutoCalendarRead) {
+            if(oneHourOrOlder(this.data.modified.intervals)) {
+                console.log(`:planned :outdated :calling :intervals :wod`);
+                this.wod(OAuthService.intervals);
+            // return;
+            }
+        }
+        if(db.trainingPeaksAutoCalendarRead) {
+            console.log(`:planned :outdated :calling :trainingPeaks :wod`);
+            // TODO:
+            this.getAthlete(OAuthService.trainingPeaks);
+            this.wod(OAuthService.trainingPeaks);
+            // return;
         }
 
         console.log(`:planned :up-to-date`);
@@ -1203,7 +1236,7 @@ class Planned {
     // force refresh the wod data
     async wod(service) {
         const self = this;
-        if(service === 'intervals') {
+        if(service === OAuthService.intervals) {
             const { startOfWeek, endOfWeek } = getStartEndOfWeek(new Date(), true);
             const response = await api.intervals.wod(startOfWeek, endOfWeek);
             const workouts = self.workoutModel.fromIntervalsResponse(response);
@@ -1222,7 +1255,7 @@ class Planned {
                 }
             }
         }
-        if(service === 'trainingPeaks') {
+        if(service === OAuthService.trainingPeaks) {
             // TrainingPeaks reads the calendar from the athlete's local today forward.
             const today = isoDate();
             const { startOfWeek, endOfWeek } = getStartEndOfWeek(new Date(), true);
@@ -1248,7 +1281,7 @@ class Planned {
     }
     async getAthlete(service) {
         const self = this;
-        if(service === 'intervals') {
+        if(service === OAuthService.intervals) {
             const response = await api.intervals.getAthlete();
             if(response.weight > 0) {
                 xf.dispatch('ui:weight-set', response.weight);
@@ -1265,6 +1298,12 @@ class Planned {
             if(response.hrResting > 0) {
                 xf.dispatch('ui:heartRateResting-set', response.hrResting);
             }
+        }
+        if(service === OAuthService.strava) {
+            // TODO:
+        }
+        if(service === OAuthService.trainingPeaks) {
+            // TODO:
         }
     }
 }
