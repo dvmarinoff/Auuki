@@ -312,7 +312,7 @@ function Auth(args = {}) {
             if(response.ok) {
                 console.log(`:api :reset :success`);
                 _resetToken = '';
-                xf.dispatch('action:auth', ':password:login');
+                xf.dispatch('action:auth', ':password:reset-ok');
             } else {
                 console.error(`:api :reset :fail`);
                 const json = await response.json().catch(() => ({}));

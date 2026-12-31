@@ -74,7 +74,7 @@ class AuthForms extends HTMLElement {
                 this.removeTurnstile();
                 if(equals(value.id, 'dialog--form--delete')) {
                     this.el.password.$delete.reset();
-                    this.clearDeleteNote();
+                    this.clearNote(this.el.password.$deleteMsg);
                 }
             }, this.signal);
         }
@@ -103,32 +103,135 @@ class AuthForms extends HTMLElement {
         if(equals(action, ':password:reset')) {
             return;
         }
+        if(equals(action, ':password:reset-ok')) {
+            this.openDialog('login');
+            this.showNote(
+                this.el.password.$loginMsg,
+                'Password updated. You can log in now.',
+                'success',
+            );
+            return;
+        }
         if(equals(action, ':account:delete')) {
-            this.clearDeleteNote();
+            this.clearNote(this.el.password.$deleteMsg);
             this.openDialog('delete');
             return;
         }
         if(equals(action, ':password:delete-mismatch')) {
-            this.showDeleteNote('That password does not match.');
+            this.showNote(this.el.password.$deleteMsg, 'That password does not match.', 'fail');
             return;
         }
         if(equals(action, ':password:delete-limited')) {
-            this.showDeleteNote('Too many attempts. Wait a few minutes and try again.');
+            this.showNote(
+                this.el.password.$deleteMsg,
+                'Too many attempts. Wait a few minutes and try again.',
+                'fail',
+            );
             return;
         }
         if(equals(action, ':password:deleted')) {
             this.closeDialogs();
             return;
         }
-        if(equals(action, ':error')) {
-            const $dialog = this.el.password.dialog.$delete;
-            if(exists($dialog) && $dialog.open) {
-                this.showDeleteNote('Could not delete the profile. Try again.');
-            }
+        if(equals(action, ':password:login-unverified')) {
+            this.showNote(this.el.password.$loginMsg, 'Confirm your email, then log in.', 'fail');
             return;
         }
-        if(equals(action, ':password:profile') || equals(action, ':form:dismiss')) {
+        if(equals(action, ':password:verify-ok')) {
+            this.openDialog('login');
+            this.showNote(
+                this.el.password.$loginMsg,
+                'Email confirmed. You can log in now.',
+                'success',
+            );
+            return;
+        }
+        if(equals(action, ':password:verify-fail')) {
+            this.openDialog('login');
+            this.showNote(
+                this.el.password.$loginMsg,
+                'This confirmation link is invalid, expired, or already used.',
+                'fail',
+            );
+            return;
+        }
+        if(equals(action, ':password:verify-sent')) {
+            this.showNote(
+                this.el.password.$registerMsg,
+                'Check your inbox and open the link promptly, then log in.',
+                'success',
+            );
+            return;
+        }
+        if(equals(action, ':forgot:loading')) {
+            this.showNote(this.el.password.$forgotMsg, 'Sending reset request ...', 'loading');
+            return;
+        }
+        if(equals(action, ':forgot:success')) {
+            this.showNote(
+                this.el.password.$forgotMsg,
+                'An email with a password reset link has been sent to your email!',
+                'success',
+            );
+            return;
+        }
+        if(equals(action, ':forgot:fail')) {
+            this.showNote(
+                this.el.password.$forgotMsg,
+                'Something went wrong while sending a password reset email!',
+                'fail',
+            );
+            return;
+        }
+        if(equals(action, ':password:policy')) {
+            this.showNote(this.openNote(), 'Use 8 to 64 characters.', 'fail');
+            return;
+        }
+        if(equals(action, ':email:invalid')) {
+            this.showNote(this.openNote(), 'Enter a valid email address.', 'fail');
+            return;
+        }
+        if(equals(action, ':too-many-attempts')) {
+            this.showNote(
+                this.openNote(),
+                'Too many attempts. Wait a few minutes and try again.',
+                'fail',
+            );
+            return;
+        }
+        if(equals(action, ':error')) {
+            const $delete = this.el.password.dialog.$delete;
+            if(exists($delete) && $delete.open) {
+                this.showNote(
+                    this.el.password.$deleteMsg,
+                    'Could not delete the profile. Try again.',
+                    'fail',
+                );
+                return;
+            }
+            this.showNote(this.openNote(), 'Wrong credentials or Authentication error.', 'fail');
+            return;
+        }
+        if(equals(action, ':no-api')) {
+            this.showNote(
+                this.openNote(),
+                'No internet connection or the API service is currently offline.',
+                'fail',
+            );
+            return;
+        }
+        if(equals(action, ':password:profile')) {
+            this.clearNote(this.el.password.$loginMsg);
             this.closeDialogs();
+            return;
+        }
+        if(equals(action, ':password:logout')) {
+            this.clearNote(this.el.password.$loginMsg);
+            return;
+        }
+        if(equals(action, ':form:dismiss')) {
+            this.closeDialogs();
+            return;
         }
 
         if(equals(action, ':account:logout')) {
@@ -222,43 +325,48 @@ class AuthForms extends HTMLElement {
             return this.el.password.$deleteMsg;
         }
     }
-    showDeleteNote(text) {
-        const $msg = this.el.password.$deleteMsg;
+    openNote() {
+        const notes = [
+            [this.el.password.dialog.$login, this.el.password.$loginMsg],
+            [this.el.password.dialog.$register, this.el.password.$registerMsg],
+            [this.el.password.dialog.$forgot, this.el.password.$forgotMsg],
+            [this.el.password.dialog.$reset, this.el.password.$resetMsg],
+            [this.el.password.dialog.$delete, this.el.password.$deleteMsg],
+        ];
+        for(const [$dialog, $msg] of notes) {
+            if(exists($dialog) && $dialog.open) {
+                return $msg;
+            }
+        }
+    }
+    showNote($msg, text, kind) {
         if(!exists($msg)) {
             return;
         }
         $msg.textContent = text;
         $msg.classList.remove('success');
+        $msg.classList.remove('fail');
         $msg.classList.remove('loading');
-        $msg.classList.add('fail');
+        $msg.classList.add(kind);
     }
-    clearDeleteNote() {
-        const $msg = this.el.password.$deleteMsg;
+    clearNote($msg) {
         if(!exists($msg)) {
             return;
         }
         $msg.textContent = '';
-        $msg.classList.remove('fail');
         $msg.classList.remove('success');
+        $msg.classList.remove('fail');
         $msg.classList.remove('loading');
     }
     showTurnstileWait(method) {
-        const $msg = this.messageFor(method);
-        if(!exists($msg)) {
-            return;
-        }
-        $msg.textContent = 'Wait for the check to finish, then try again.';
-        $msg.classList.remove('success');
-        $msg.classList.remove('loading');
-        $msg.classList.add('fail');
+        this.showNote(
+            this.messageFor(method),
+            'Wait for the check to finish, then try again.',
+            'fail',
+        );
     }
     clearTurnstileWait(method) {
-        const $msg = this.messageFor(method);
-        if(!exists($msg)) {
-            return;
-        }
-        $msg.textContent = '';
-        $msg.classList.remove('fail');
+        this.clearNote(this.messageFor(method));
     }
 }
 

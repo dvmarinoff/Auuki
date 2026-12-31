@@ -3188,6 +3188,7 @@ battery-level {
 #forgot--msg,
 #register--msg,
 #login--msg,
+#reset--msg,
 #delete--msg {
     font-size: 1.4em;
     padding: 1em;
@@ -3205,6 +3206,7 @@ battery-level {
 #forgot--msg:empty,
 #register--msg:empty,
 #login--msg:empty,
+#reset--msg:empty,
 #delete--msg:empty {
     display: none;
     padding: 0;
