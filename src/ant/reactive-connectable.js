@@ -28,6 +28,9 @@ function startAnt(args = {}) {
     });
     hideUnsupported(ant);
     bridge = attach(ant);
+    if(ant.isAvailable && ant.isAvailable() && ant.openKnown) {
+        ant.openKnown();
+    }
 
     return {
         stop() {
@@ -40,16 +43,15 @@ function startAnt(args = {}) {
 }
 
 function hideUnsupported(ant) {
-    if(!ant.isAvailable || ant.isAvailable()) return;
-    const selectors = ['#switch-ant-driver', '#ant-trainer-settings', '#ant-hrm-settings'];
-    for(let i = 0; i < selectors.length; i++) {
-        const node = document.querySelector(selectors[i]);
-        if(!node) continue;
-        node.classList.add('ant-not-supported');
-    }
-    const stick = document.querySelector('#switch-ant-driver');
-    const row = stick && stick.closest('.protocol-settings');
-    if(row) row.classList.add('ant-not-supported');
+    const unsupported = document.querySelector('#ant-unsupported');
+    if(!unsupported) return;
+    const available = !ant.isAvailable || ant.isAvailable();
+    unsupported.hidden = available;
+    if(available) return;
+    const discover = document.querySelector('#ant-discover');
+    const search = document.querySelector('#ant-search');
+    if(discover) discover.hidden = true;
+    if(search) search.hidden = true;
 }
 
 function attach(ant) {
@@ -111,6 +113,9 @@ function attach(ant) {
         // Already meters per second. The Bluetooth path converts km/h itself.
         if(exists(data.speed)) publish('speed', id, data.speed);
         if(exists(data.heartRate)) publish('heartRate', id, data.heartRate);
+        // The card shows this stick's own numbers, even when another radio
+        // is the selected source for the ride.
+        xf.dispatch(`${id}:reading`, data);
         // An unknown manufacturer id must not wipe a name that is already shown.
         if(equals(role, 'trainer') && utils.manufacturerName(data.manufacturerId) && exists(trainerNumber)) {
             xf.dispatch(`${id}:name`, utils.deviceName(trainerNumber, data.manufacturerId));
@@ -155,6 +160,24 @@ function attach(ant) {
     listen('ui:ant:hrm:switch', function () {
         if(ant.isConnected('heartRate')) ant.disconnect('heartRate');
         else ant.search('heartRate');
+    });
+    listen('ui:ant:search', function () {
+        ant.search('scan');
+    });
+    listen('ui:ant:device:pair', function (detail) {
+        if(!detail || !detail.channelId) return;
+        paired = detail.channelId;
+        ant.pair(detail.role, detail.channelId);
+    });
+    listen('ui:ant:device:disconnect', function (role) {
+        ant.disconnect(role);
+    });
+    listen('ui:ant:dongle:disconnect', function () {
+        ant.close();
+    });
+    listen('ui:ant:forget', function () {
+        if(ant.forget) ant.forget();
+        else ant.close();
     });
     listen('ant:search:pair', onPair);
     listen('ant:search:cancel', function () { ant.cancel(); });

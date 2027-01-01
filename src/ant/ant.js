@@ -44,6 +44,7 @@ function createAnt(args = {}) {
     driver.init();
 
     function deviceFor(role) {
+        if(equals(role, 'scan')) return devices.scan();
         if(equals(role, 'trainer')) return devices.trainer();
         if(equals(role, 'heartRate')) return devices.heartRate();
     }
@@ -83,6 +84,8 @@ function createAnt(args = {}) {
     return {
         isAvailable: isAvailable,
         open: function () { return driver.open(); },
+        openKnown: function () { return driver.openKnown(); },
+        forget: function () { return driver.forget(); },
         close: function () { return driver.close(); },
         isOpen: function () { return driver.isOpen(); },
         isConnected: function (role) {
@@ -92,8 +95,10 @@ function createAnt(args = {}) {
         },
         search: search,
         cancel: function () {
+            const scan = deviceFor('scan');
             const trainer = deviceFor('trainer');
             const heart = deviceFor('heartRate');
+            if(scan) scan.cancel();
             if(trainer) trainer.cancel();
             if(heart) heart.cancel();
         },

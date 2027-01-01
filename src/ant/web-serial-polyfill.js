@@ -288,6 +288,16 @@ class SerialPort {
     }
 
     /**
+    * Drops the browser's permission for this USB device.
+    * @return {Promise<void>}
+    */
+    async forget() {
+        if (this.device_ && this.device_.forget) {
+            await this.device_.forget();
+        }
+    }
+
+    /**
     * A function that returns properties of the device.
     * @return {SerialPortInfo} Device properties.
     */

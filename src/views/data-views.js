@@ -1703,7 +1703,6 @@ class NavigationStack extends HTMLElement {
         // it means all content should be 'non-active'
         for(let prop in elements) {
             if(!(target === prop)) {
-                console.log(elements[prop]);
                 elements[prop].$view.classList.remove('active');
                 elements[prop].$link.classList.remove('active');
             }

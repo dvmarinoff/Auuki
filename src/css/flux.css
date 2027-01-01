@@ -2092,7 +2092,7 @@ navigation-action {
     --section-width-min: 348px;
     --section-width-max: 720px;
     --section-padding: 12px;
-    --section-stack-padding: 12px;
+    --section-stack-padding: 6px;
 
     font-family: var(--rubik);
 }
@@ -2209,6 +2209,10 @@ navigation-action {
             width: 24px;
             height: 24px;
         }
+    }
+    &.quiet {
+        color: var(--white);
+        background-color: var(--white-opacity-01);
     }
 }
 
@@ -2720,8 +2724,8 @@ dialog.sheet[open]::backdrop {
 }
 
 .sheet header {
-    height: 36px;
-    padding: 0 12px;
+    height: 48px;
+    padding: 0 12px 12px;
 
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -3150,86 +3154,209 @@ battery-level {
 
 
 
-/* ANT Device Request */
+/* ANT+ dongle flow */
 #ant-device-request {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
     width: 100%;
+    min-height: calc(100dvh - 168px);
+}
+
+.ant-flow[hidden],
+.ant-error[hidden] {
+    display: none !important;
+}
+
+.ant-flow--message {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    min-height: calc(100dvh - 168px);
+    padding: 24px 20px 48px;
+    box-sizing: border-box;
     text-align: center;
 }
-#ant-device-request.active {
-    display: block;
-}
-.device-request--wrapper {
-    display: inline-block;
 
-    font-size: 1rem;
-    --grid-template-columns--device-request--list: 1fr 1fr 1fr;
+.ant-flow--title,
+.ant-flow--copy {
+    margin: 0;
+    max-width: 320px;
+    color: var(--gray);
+    line-height: normal;
+}
 
-    max-width: 100%;
-    width: 48em;
-    background-color: var(--background-color-2);
-    box-shadow: 1px 2px 4px 0px rgba(0,0,0, 0.2);
-    border-bottom-left-radius: 3px;
-    border-bottom-right-radius: 3px;
+.ant-flow--title {
+    font-size: 16px;
+    font-weight: 700;
 }
-.device-request--list {
-    min-height: 100px;
+
+.ant-flow--copy {
+    font-size: 14px;
+    font-weight: 400;
 }
-.device-request--item {
-    display: grid;
-    grid-template-columns: var(--grid-template-columns--device-request--list);
-    height: 3em;
+
+.ant-flow--message .capsule-button {
+    width: 100%;
+    max-width: 320px;
+    min-width: min(296px, 100%);
+}
+
+.ant-flow--search {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: calc(100dvh - 168px);
+    padding: 12px 20px 12px;
+    box-sizing: border-box;
+}
+
+.ant-search--list {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    cursor: pointer;
+    gap: 12px;
+    width: 100%;
+    max-width: 321px;
+    margin: 0 auto;
+    overflow: auto;
 }
-.device-request--item.active {
-    background-color: var(--black-opacity-01);
-}
-.device-request--item--protocol {
-    font-size: 1.2em;
-}
-.device-request--item--number {
-    font-size: 1.2em;
-    font-weight: bold;
-}
-.device-request--item--type {
-    font-size: 1.2em;
-}
-.device-request--item--type {
-}
-.device-request--controls {
-    display: grid;
-    grid-template-columns: 60px 1fr 11em 11em;
-    align-items: center;
-    padding: 1em 1em;
-    border-top: 1px solid var(--black-opacity-01);
-}
-.device-request--status {
-    justify-self: flex-start;
-}
-.device-request--controls button {
-    margin: 0 1em;
-    height: 3em;
-    width: 9em;
-    justify-self: flex-end;
 
-    font-size: 1em;
-    text-transform: uppercase;
-    font-family: var(--ss-font-family);
+.ant-search--actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+}
+
+.ant-search--actions .capsule-button {
+    width: 100%;
+    max-width: 320px;
+}
+
+.ant-device-card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 12px;
+    border: 1px solid var(--white-opacity-01);
+    border-radius: 24px;
+    background-color: var(--chrome);
+}
+
+.ant-device-card--info {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    color: var(--white);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: normal;
+}
+
+.ant-device-card--sources {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 24px;
+    width: 100%;
+}
+
+.ant-device-card--source {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 35px;
+    padding: 0;
+    color: var(--foreground-color-inactive);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+}
+
+.ant-device-card--source.active {
     color: var(--foreground-color);
-    background-color: var(--background-color-2);
-    border: 1px solid var(--border-color);
-    border-radius: 3px;
-    cursor: pointer;
 }
-.device-request--cancel {
+
+.ant-device-card--source--label,
+.ant-device-card--source--value {
+    white-space: nowrap;
 }
-.device-request--pair {
+
+.ant-device-card--source .toggle--button {
+    width: 33px;
+    height: 20px;
+    margin: 4px 0 0;
 }
-/* END ANT Device Request */
+
+.ant-device-card .capsule-button {
+    width: 100%;
+    max-width: 296px;
+    min-width: 0;
+}
+
+.ant-error {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000000cc;
+}
+
+.ant-error--card {
+    box-sizing: border-box;
+    width: 320px;
+    max-width: calc(100% - 40px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 12px;
+    border: 1px solid var(--white-opacity-01);
+    border-radius: 24px;
+    background-color: var(--chrome);
+}
+
+.ant-error--title,
+.ant-error--body {
+    margin: 0;
+    width: 100%;
+    color: var(--white);
+    text-align: center;
+    line-height: normal;
+}
+
+.ant-error--title {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.ant-error--body {
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.ant-error--card .capsule-button {
+    width: 100%;
+    min-width: 0;
+}
+/* END ANT+ dongle flow */
 
 /* User Auth */
 
@@ -3910,10 +4037,18 @@ and (min-height: 600px) {
     }
 }
 
-/* IPad, Galaxy Tab S, Portrait */
 @media all
-and (min-width: 768px)
-and (min-height: 1024px)
+and (min-width: 372px) {
+    #settings-page {
+        --section-stack-padding: 12px;
+    }
+}
+
+
+    /* IPad, Galaxy Tab S, Portrait */
+    @media all
+    and (min-width: 768px)
+    and (min-height: 1024px)
 and (orientation: portrait) {
     /* Home Page MQ */
     #home-page-wrapper {

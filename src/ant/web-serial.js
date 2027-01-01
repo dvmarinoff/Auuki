@@ -1,7 +1,7 @@
 //
 // Web Serial
 //
-import { existance } from '../functions.js';
+import { equals, existance, isFunction } from '../functions.js';
 import { serialPolyfill } from './web-serial-polyfill.js';
 import { Framer } from './framer.js';
 
@@ -36,6 +36,7 @@ function SerialDriver(args = {}) {
     const onData   = existance(args.onData, defaults.onData);
     const onClosed = existance(args.onClosed, function() {});
     const request  = existance(args.request, defaultRequest);
+    const granted  = existance(args.granted, defaultGranted);
 
     let device;
     let port;
@@ -60,7 +61,19 @@ function SerialDriver(args = {}) {
 
     async function open(cb) {
         port = await request();
+        await openPort(cb);
+    }
 
+    // A stick the browser already allowed. This does not open the chooser.
+    async function openGranted(cb) {
+        const known = await granted();
+        if(!known.length) return false;
+        port = known[0];
+        await openPort(cb);
+        return true;
+    }
+
+    async function openPort(cb) {
         await port.open({baudRate: defaults.baudRate});
 
         setIsOpen(true);
@@ -70,6 +83,10 @@ function SerialDriver(args = {}) {
 
         read();
         await cb();
+    }
+
+    function currentPort() {
+        return port;
     }
 
     function armClosed() {
@@ -189,11 +206,31 @@ function SerialDriver(args = {}) {
         isOpen,
         isReading,
         request,
+        granted,
         open,
+        openGranted,
         close,
         read,
         write,
+        currentPort,
     };
+}
+
+function isStick(candidate) {
+    if(!candidate || !isFunction(candidate.getInfo)) return false;
+    const info = candidate.getInfo();
+    return equals(info && info.usbVendorId, values.dynastreamId);
+}
+
+async function defaultGranted() {
+    if(typeof navigator === 'undefined') return [];
+    if(!navigator.serial || !isFunction(navigator.serial.getPorts)) return [];
+    const ports = await navigator.serial.getPorts();
+    const sticks = [];
+    for(let i = 0; i < ports.length; i++) {
+        if(isStick(ports[i])) sticks.push(ports[i]);
+    }
+    return sticks;
 }
 
 function SerialPolyfillDriver(args = {}) {
@@ -206,7 +243,17 @@ function SerialPolyfillDriver(args = {}) {
         return serialPolyfill.requestPort(filters.dynastream);
     }
 
-    return SerialDriver(Object.assign(args, {request}));
+    async function granted() {
+        if(typeof navigator === 'undefined' || !navigator.usb || !navigator.usb.getDevices) return [];
+        const ports = await serialPolyfill.getPorts();
+        const sticks = [];
+        for(let i = 0; i < ports.length; i++) {
+            if(isStick(ports[i])) sticks.push(ports[i]);
+        }
+        return sticks;
+    }
+
+    return SerialDriver(Object.assign(args, {request, granted}));
 }
 
 

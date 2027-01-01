@@ -52,6 +52,7 @@ function Device(args = {}) {
     const onData        = existance(args.onData, defaults.onData);
     const profile       = existance(args.profile, defaults.profile);
     const channelNumber = existance(args.channelNumber, defaults.channelNumber);
+    const channelStatus = existance(args.status, 'searching');
     const q             = Q();
     const deviceType    = profileToDeviceType(profile);
 
@@ -110,9 +111,11 @@ function Device(args = {}) {
 
     function onPair(channelId) {
         if(!exists(channelId)) return;
-        // The row can still be clicked after this chip is turned off, or
-        // while close is on the wire. Tracking then reopens that channel.
-        if(!_searching || _closing || _stopped) return;
+        // Connect stays available after the search ends and after disconnect.
+        // An idle channel is closed, and tracking opens it for this device.
+        // Refuse while close is still on the wire, or after stop() dropped
+        // this object: tracking would reopen a channel that is going away.
+        if(_closing || _stopped) return;
         const type = deviceTypeId(channelId.deviceType);
         if(equals(type, deviceType)) {
             pair({
@@ -140,7 +143,7 @@ function Device(args = {}) {
 
     async function search() {
         const config = channelConfig.get({
-            profile, channelNumber, status: 'searching'
+            profile, channelNumber, status: channelStatus
         });
 
         _searching = true;
@@ -424,16 +427,30 @@ function ChannelConfig() {
             rfFrequency:   57,
             networkKey:    keys.antPlus,
         },
+        // Device type 0 is the wildcard. One scan then hears trainers and straps.
+        scan: {
+            deviceType:    0,
+            channelPeriod: 8070,
+            rfFrequency:   57,
+            networkKey:    keys.antPlus,
+        },
     };
 
     const states = {
         searching: {
             enable:           1,
-            // 0x01 is background scanning, and a stick runs one of those.
-            // The trainer and the heart-rate search would each open one,
-            // and the second assign is refused. Device number 0 on a
-            // normal slave already hears every device of this type.
+            // A normal slave with device number 0 locks onto the first match.
+            // Discovery uses the scanning state on its own channel.
             extended:         undefined,
+            searchTimeout:    0,
+            lowSearchTimeout: 255,
+        },
+        scanning: {
+            enable:           1,
+            // Bit 0 stops the stick from locking onto the first device.
+            // A stick allows one background scan. High-priority search stays
+            // off so a connected trainer keeps its airtime.
+            extended:         message.assignChannel.extendedAssignment.backgroundScanningEnable,
             searchTimeout:    0,
             lowSearchTimeout: 255,
         },
@@ -629,15 +646,38 @@ function HRM(args = {}) {
     });
 }
 
+// Channel 0 is free: the trainer tracks on 1 and a strap tracks on 2.
+// This channel only listens. Connect opens the role channel on its own.
+function BackgroundScan() {
+    const device = Device({
+        name: 'ant:scan',
+        channelNumber: 0,
+        profile: 'scan',
+        status: 'scanning',
+        onData: function () {},
+    });
+
+    return {
+        start: device.start,
+        stop: device.stop,
+        connect: device.connect,
+        cancel: device.cancel,
+        isConnected: device.isConnected,
+    };
+}
+
 function Devices(args = {}) {
+    let scan;
     let hrm;
     let controllable;
     const onControl = args.onControl || function () {};
     const onMeasurement = args.onMeasurement || function () {};
 
     function clear() {
+        if(scan) scan.stop();
         if(hrm) hrm.stop();
         if(controllable) controllable.stop();
+        scan = undefined;
         hrm = undefined;
         controllable = undefined;
     }
@@ -646,6 +686,7 @@ function Devices(args = {}) {
         // The stick resets on every open. The previous pair is still
         // listening, and a second ready would run two trainers on channel 1.
         clear();
+        scan = BackgroundScan();
         hrm = HRM({
             onMeasurement: function (data) { onMeasurement('heartRate', data); },
         });
@@ -653,6 +694,7 @@ function Devices(args = {}) {
             onControl: onControl,
             onMeasurement: function (data) { onMeasurement('trainer', data); },
         });
+        scan.start();
         hrm.start();
         controllable.start();
     }
@@ -670,6 +712,7 @@ function Devices(args = {}) {
 
     // The session calls a role after the stick is ready. Before that
     // these are empty, and a search has nothing to talk to.
+    stop.scan = function () { return scan; };
     stop.trainer = function () { return controllable; };
     stop.heartRate = function () { return hrm; };
     return stop;

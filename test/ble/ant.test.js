@@ -107,44 +107,76 @@ test('the ANT adapter follows the selected source', () => {
     }
 });
 
-test('ANT controls stay hidden when the browser cannot open a stick', () => {
+test('ANT+ shows the unsupported screen when the browser cannot open a stick', () => {
     document.body.innerHTML = [
-        '<div class="protocol-settings"><div id="switch-ant-driver"></div></div>',
-        '<div id="ant-trainer-settings"></div>',
-        '<div id="ant-hrm-settings"></div>',
+        '<div id="ant-unsupported" hidden></div>',
+        '<div id="ant-discover"></div>',
+        '<div id="ant-search" hidden></div>',
     ].join('');
     const ant = fakeAnt();
     ant.isAvailable = function () { return false; };
+    ant.openKnown = function () { ant.calls.push('openKnown'); };
     const session = startAnt({ createAnt: function () { return ant; } });
 
     try {
-        expect(document.querySelector('#switch-ant-driver').classList.contains('ant-not-supported')).toBe(true);
-        expect(document.querySelector('.protocol-settings').classList.contains('ant-not-supported')).toBe(true);
-        expect(document.querySelector('#ant-trainer-settings').classList.contains('ant-not-supported')).toBe(true);
-        expect(document.querySelector('#ant-hrm-settings').classList.contains('ant-not-supported')).toBe(true);
+        expect(document.querySelector('#ant-unsupported').hidden).toBe(false);
+        expect(document.querySelector('#ant-discover').hidden).toBe(true);
+        expect(document.querySelector('#ant-search').hidden).toBe(true);
+        expect(ant.calls).not.toContain('openKnown');
     } finally {
         session.stop();
         document.body.innerHTML = '';
     }
 });
 
-test('ANT controls stay on screen when the browser can open a stick', () => {
+test('a browser that can open a stick starts on Discover and tries a remembered dongle', () => {
     document.body.innerHTML = [
-        '<div class="protocol-settings"><div id="switch-ant-driver"></div></div>',
-        '<div id="ant-trainer-settings"></div>',
-        '<div id="ant-hrm-settings"></div>',
+        '<div id="ant-unsupported" hidden></div>',
+        '<div id="ant-discover"></div>',
+        '<div id="ant-search" hidden></div>',
     ].join('');
     const ant = fakeAnt();
     ant.isAvailable = function () { return true; };
+    ant.openKnown = function () { ant.calls.push('openKnown'); };
     const session = startAnt({ createAnt: function () { return ant; } });
 
     try {
-        expect(document.querySelector('#switch-ant-driver').classList.contains('ant-not-supported')).toBe(false);
-        expect(document.querySelector('#ant-trainer-settings').classList.contains('ant-not-supported')).toBe(false);
-        expect(document.querySelector('#ant-hrm-settings').classList.contains('ant-not-supported')).toBe(false);
+        expect(document.querySelector('#ant-unsupported').hidden).toBe(true);
+        expect(document.querySelector('#ant-discover').hidden).toBe(false);
+        expect(ant.calls).toContain('openKnown');
     } finally {
         session.stop();
         document.body.innerHTML = '';
+    }
+});
+
+test('a device card pairs only its own role', () => {
+    const ant = fakeAnt();
+    const session = startAnt({ createAnt: function () { return ant; } });
+
+    try {
+        xf.dispatch('ui:ant:device:pair', {
+            role: 'heartRate',
+            channelId: { deviceNumber: 50, deviceType: 120, transmissionType: 1 },
+        });
+        expect(ant.calls).toContain('pair:heartRate:120');
+        expect(ant.calls).not.toContain('pair:trainer:120');
+
+        xf.dispatch('ui:ant:search');
+        const searches = ant.calls.filter(function (call) {
+            return call.indexOf('search:') === 0;
+        });
+        expect(searches).toEqual(['search:scan']);
+
+        ant.forget = function () { ant.calls.push('forget'); };
+        xf.dispatch('ui:ant:forget');
+        expect(ant.calls).toContain('forget');
+
+        const beforeClose = ant.calls.length;
+        xf.dispatch('ui:ant:dongle:disconnect');
+        expect(ant.calls.slice(beforeClose)).toEqual(['close']);
+    } finally {
+        session.stop();
     }
 });
 

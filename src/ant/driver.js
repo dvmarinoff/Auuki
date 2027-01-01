@@ -92,6 +92,7 @@ function Driver(args = {}) {
     function onPortLost() {
         // The read loop closed the port by itself. The stick was unplugged,
         // or the stream ended. The switch still shows on until this runs.
+        xf.dispatch('ant:driver:error');
         close();
     }
 
@@ -103,7 +104,27 @@ function Driver(args = {}) {
         // The transport promise rejects; handing that out leaves the
         // second click with an error nobody is waiting on.
         if(opening && !_driver.isOpen()) return opening;
-        const pending = beginOpen();
+        return beginOpen(function () { return _driver.open(onOpen); });
+    }
+
+    // Opens a stick the browser already permitted. No chooser.
+    async function openKnown() {
+        if(opening || isOpen()) return;
+        if(!_driver || !isFunction(_driver.granted) || !isFunction(_driver.openGranted)) return;
+        let known = [];
+        try {
+            known = await _driver.granted();
+        } catch(error) {
+            console.error(error);
+            xf.dispatch('ant:driver:error');
+            return;
+        }
+        if(!known.length || opening || isOpen()) return;
+        return beginOpen(function () { return _driver.openGranted(onOpen); });
+    }
+
+    async function beginOpen(start) {
+        const pending = runOpen(start);
         opening = pending;
         try {
             await pending;
@@ -112,19 +133,32 @@ function Driver(args = {}) {
         }
     }
 
-    async function beginOpen() {
+    async function runOpen(start) {
         xf.dispatch(`ant:driver:connecting`);
         try {
-            await _driver.open(onOpen);
+            await start();
         } catch(error) {
-            // The picker was dismissed, or the port refused to open.
-            // `connecting` is already showing. Turn the switch back off.
-            console.error(error);
-            if(_driver.isOpen()) {
-                await close();
-            } else {
-                xf.dispatch('ant:driver:disconnected');
-            }
+            await failOpen(error);
+        }
+    }
+
+    // Chrome names a closed USB chooser NotFoundError. That is not a broken stick.
+    function isUserCancel(error) {
+        const name = error && error.name;
+        return equals(name, 'NotFoundError') || equals(name, 'AbortError');
+    }
+
+    async function failOpen(error) {
+        console.error(error);
+        if(isUserCancel(error)) {
+            xf.dispatch('ant:driver:cancelled');
+            return;
+        }
+        xf.dispatch('ant:driver:error');
+        if(_driver.isOpen()) {
+            await close();
+        } else {
+            xf.dispatch('ant:driver:disconnected');
         }
     }
 
@@ -203,7 +237,20 @@ function Driver(args = {}) {
         } catch(error) {
             if(!equals(mine, startupAttempt)) return;
             console.error(error);
+            xf.dispatch('ant:driver:error');
             await close();
+        }
+    }
+
+    async function forget() {
+        const target = _driver && isFunction(_driver.currentPort) ? _driver.currentPort() : undefined;
+        await close();
+        if(target && isFunction(target.forget)) {
+            try {
+                await target.forget();
+            } catch(error) {
+                console.error(error);
+            }
         }
     }
 
@@ -265,6 +312,8 @@ function Driver(args = {}) {
     return Object.freeze({
         init,
         open,
+        openKnown,
+        forget,
         close,
         stop,
         isOpen,
