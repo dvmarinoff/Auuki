@@ -1856,6 +1856,54 @@ auto-start-counter {
     color: var(--foreground-color);
 }
 
+.radio--switch--cont {
+    padding: 0 12px;
+    top: 48px;
+    width: 100%;
+    left: 0;
+    position: fixed;
+    z-index: 1;
+}
+.sheet section {
+    position: relative;
+    padding-top: 58px;
+}
+
+.radio--switch--group {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+
+    border-radius: 24px;
+    width: 100%;
+    max-width: 720px;
+    height: 36px;
+    margin: 12px auto;
+
+    navigation-action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        border-radius: 24px;
+        margin: 1px;
+
+        &.active {
+            background-color: var(--white-opacity-01);
+        }
+    }
+
+    .device-radio--icon {
+        width: 24px;
+        height: 24px;
+        flex: none;
+    }
+
+    svg.device-radio--icon {
+        fill: currentColor;
+    }
+}
+
+
 .sub-tab {
     display: none;
 
@@ -2848,7 +2896,7 @@ view-action, profile, o-auth  {
     align-items: center;
     justify-content: center;
     max-width: var(--inner-max-width);
-    margin: 2.4em auto 1em;
+    margin: 0em auto 1em;
 }
 
 .settings-switch-btn-cont {

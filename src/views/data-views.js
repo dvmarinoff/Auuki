@@ -1616,22 +1616,21 @@ class NavigationStack extends HTMLElement {
 
         this.tabs = {
             settings: {
-                // $view: document.querySelector(`#view--settings`),
-                // $link: document.querySelector(`#link--settings`),
-                // children: {
-                //     settings: {
-                //         $view: document.querySelector(`#view--settings-settings`),
-                //         $link: document.querySelector(`#link--settings-settings`),
-                //     },
-                //     profile: {
-                //         $view: document.querySelector(`#view--settings-profile`),
-                //         $link: document.querySelector(`#link--settings-profile`),
-                //     }
-                // }
             },
             home: {
                 $view: document.querySelector(`#view--home`),
                 $link: document.querySelector(`#link--home`),
+
+                children: {
+                    devicesBluetooth: {
+                        $view: document.querySelector(`#view--devices--bluetooth`),
+                        $link: document.querySelector(`#link--devices--bluetooth`),
+                    },
+                    devicesANT: {
+                        $view: document.querySelector(`#view--devices--ant`),
+                        $link: document.querySelector(`#link--devices--ant`),
+                    }
+                }
             },
             workouts: {
                 $view: document.querySelector(`#view--workouts`),
@@ -1674,14 +1673,15 @@ class NavigationStack extends HTMLElement {
             return;
         }
 
-        // if(action === 'settings:settings') {
-        //     this.switch('settings', this.tabs.settings.children);
-        //     return;
-        // }
-        // if(action === 'settings:profile') {
-        //     this.switch('profile', this.tabs.settings.children);
-        //     return;
-        // }
+
+        if(action === 'home:devices:bluetooth') {
+            this.switch('devicesBluetooth', this.tabs.home.children);
+            return;
+        }
+        if(action === 'home:devices:ant') {
+            this.switch('devicesANT', this.tabs.home.children);
+            return;
+        }
 
         if(action === 'workouts:workouts') {
             this.switch('workouts', this.tabs.workouts.children);
@@ -1703,6 +1703,7 @@ class NavigationStack extends HTMLElement {
         // it means all content should be 'non-active'
         for(let prop in elements) {
             if(!(target === prop)) {
+                console.log(elements[prop]);
                 elements[prop].$view.classList.remove('active');
                 elements[prop].$link.classList.remove('active');
             }

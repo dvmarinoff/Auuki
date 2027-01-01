@@ -75,8 +75,7 @@ function attach(ant) {
     }
 
     function trainerControls() {
-        return ant.isConnected('trainer')
-            && models.sources.isSource('control', trainerId);
+        return ant.isConnected('trainer');
     }
 
     function onDevice(role, status) {

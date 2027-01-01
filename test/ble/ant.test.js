@@ -183,7 +183,7 @@ test('the trainer name starts as the radio id and then adds the manufacturer', (
     }
 });
 
-test('a trainer target is ignored when control belongs to Bluetooth', () => {
+test('a connected trainer receives a target even when the saved control name is Bluetooth', () => {
     const ant = fakeAnt();
     const session = startAnt({ createAnt: function () { return ant; } });
     const heart = heard('heartRate');
@@ -197,7 +197,7 @@ test('a trainer target is ignored when control belongs to Bluetooth', () => {
         ant.connectTrainer();
         xf.dispatch('db:powerTarget', { powerTarget: 150 });
         session.onMeasurement('trainer', { power: 150, heartRate: 99 });
-        expect(ant.calls).not.toContain(JSON.stringify({ mode: 'erg', power: 150 }));
+        expect(ant.calls).toContain(JSON.stringify({ mode: 'erg', power: 150 }));
         expect(heart.values).toEqual([]);
     } finally {
         heart.stop();
