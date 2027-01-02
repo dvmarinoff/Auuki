@@ -3,11 +3,13 @@ import { ids, events, keys } from './constants.js';
 import { message } from './message.js';
 import { fec } from './fec.js';
 import { hr } from './hr.js';
+import { pm } from './pm.js';
 import { Q } from './q.js';
 
 function profileToDeviceType(profile) {
     if(equals(profile, 'hrm')) return 120;
     if(equals(profile, 'fec')) return 17;
+    if(equals(profile, 'pm')) return 11;
     return undefined;
 }
 
@@ -55,6 +57,7 @@ function Device(args = {}) {
     const channelStatus = existance(args.status, 'searching');
     const q             = Q();
     const deviceType    = profileToDeviceType(profile);
+    let channelPeriod   = args.channelPeriod;
 
     let deviceNumber     = 0;
     let transmissionType = 0;
@@ -75,6 +78,10 @@ function Device(args = {}) {
     // Chip-off is in the middle of Close Channel. A second click must not
     // open a search, and must not send a second close.
     let _closing     = false;
+    // Close Channel's success reply is not the end. The stick sends
+    // channel-closed while write() is still waiting. This count is how
+    // that event is told apart from the stick closing the channel itself.
+    let _awaitingClose = 0;
     let listeners    = [];
 
     function start() {
@@ -109,7 +116,7 @@ function Device(args = {}) {
         return value & 0x7F;
     }
 
-    function onPair(channelId) {
+    function onPair(channelId, quiet) {
         if(!exists(channelId)) return;
         // Connect stays available after the search ends and after disconnect.
         // An idle channel is closed, and tracking opens it for this device.
@@ -122,7 +129,7 @@ function Device(args = {}) {
                 deviceNumber: channelId.deviceNumber,
                 deviceType: type,
                 transmissionType: channelId.transmissionType,
-            });
+            }, quiet);
         }
     }
 
@@ -135,16 +142,29 @@ function Device(args = {}) {
         stopSearch();
     }
 
-    function pair(channelId) {
+    function pair(channelId, quiet) {
         deviceNumber     = channelId.deviceNumber;
         transmissionType = channelId.transmissionType;
-        track();
+        track(quiet);
+    }
+
+    function configFor(status) {
+        return channelConfig.get({
+            profile,
+            channelNumber,
+            deviceNumber,
+            transmissionType,
+            status,
+            channelPeriod,
+        });
+    }
+
+    function setChannelPeriod(value) {
+        channelPeriod = value;
     }
 
     async function search() {
-        const config = channelConfig.get({
-            profile, channelNumber, status: channelStatus
-        });
+        const config = configFor(channelStatus);
 
         _searching = true;
         xf.dispatch('ant:search:start');
@@ -192,7 +212,7 @@ function Device(args = {}) {
         }
     }
 
-    async function track() {
+    async function track(quiet) {
         // Pairing ends the wildcard search before the first await, so a
         // cancel that arrives while track() runs does not close the device.
         // The shared list stays open while another device is still searching.
@@ -201,13 +221,7 @@ function Device(args = {}) {
         _cancel = false;
         if(wasSearching) xf.dispatch('ant:search:stopped');
 
-        const config = channelConfig.get({
-            profile,
-            channelNumber,
-            deviceNumber,
-            transmissionType,
-            status: 'tracking'
-        });
+        const config = configFor(quiet ? 'listening' : 'tracking');
 
         console.log(`:channel :${channelNumber} :track `, config);
 
@@ -221,6 +235,9 @@ function Device(args = {}) {
             await write(message.setNetworkKey.encode(config)); // 70
             await write(message.assignChannel.encode(config)); // 66
             await write(message.setChannelId.encode(config)); //81
+            // Unassign clears the search timers, so the open has to send them again.
+            await write(message.lowPrioritySearchTimeout.encode(config)); // 99
+            await write(message.searchTimeout.encode(config)); // 68
             await write(message.setChannelFrequency.encode(config)); // 69
             await write(message.setChannelPeriod.encode(config)); // 67
             await write(message.openChannel.encode(config)); //75
@@ -272,20 +289,25 @@ function Device(args = {}) {
     async function writeClose() {
         const view = message.closeChannel.encode({channelNumber});
         const attempts = 3;
-        for(let i = 0; i < attempts; i++) {
-            try {
-                await write(view);
-                return;
-            } catch(error) {
-                // The stick refuses close while an acknowledged page is
-                // still going out, and it does not follow that refusal
-                // with the channel-closed event.
-                const retry = isCode(error, events.transfer_in_progress)
-                    && i < attempts - 1
-                    && !_stopped;
-                if(!retry) throw error;
-                await q.whenSettled(channelNumber, ids.acknowledgedData);
+        _awaitingClose += 1;
+        try {
+            for(let i = 0; i < attempts; i++) {
+                try {
+                    await write(view);
+                    return;
+                } catch(error) {
+                    // The stick refuses close while an acknowledged page is
+                    // still going out, and it does not follow that refusal
+                    // with the channel-closed event.
+                    const retry = isCode(error, events.transfer_in_progress)
+                        && i < attempts - 1
+                        && !_stopped;
+                    if(!retry) throw error;
+                    await q.whenSettled(channelNumber, ids.acknowledgedData);
+                }
             }
+        } finally {
+            _awaitingClose -= 1;
         }
     }
 
@@ -380,14 +402,39 @@ function Device(args = {}) {
             if(exists(decoded.channelId)) {
                 xf.dispatch('ant:search:found', decoded.channelId);
             }
-            onData(decoded.payload);
+            // Setup and a closed channel still report the device number.
+            // The profile runs only while this channel is open or searching.
+            // A broadcast after the link drops would put the old number back.
+            if((_connected || _searching) && !_closing) {
+                onData(decoded.payload);
+            }
         }
     }
     function onResponse(decoded) {
         q.pull(decoded);
     }
+    function closeWasRequested() {
+        return _awaitingClose > 0 || _closing || _stopped;
+    }
     function onEvent(decoded) {
         q.pullEvent(decoded);
+        if(!decoded.valid) return;
+
+        // event_rx_fail is one missed packet. Go-to-search means this
+        // device is gone and the same channel is looking for it again.
+        if(equals(decoded.eventCode, events.event_rx_fail_go_to_search)) {
+            if(!_connected || closeWasRequested()) return;
+            xf.dispatch(`${name}:lost`);
+            return;
+        }
+
+        if(!equals(decoded.eventCode, events.event_channel_closed)) return;
+        // track() closes the channel before it is open. That event, and a
+        // close this object just sent, must not end a link that is coming up.
+        if(closeWasRequested() || !_connected) return;
+        _connected = false;
+        _searching = false;
+        xf.dispatch(`${name}:disconnected`);
     }
 
     async function write(dataview) {
@@ -409,6 +456,7 @@ function Device(args = {}) {
         disconnect,
         pair: onPair,
         cancel: onSearchCancel,
+        setChannelPeriod,
         write,
     };
 }
@@ -424,6 +472,13 @@ function ChannelConfig() {
         fec: {
             deviceType:    17,
             channelPeriod: 8192,
+            rfFrequency:   57,
+            networkKey:    keys.antPlus,
+        },
+        // 8182 is the profile's 4 Hz rate. A meter may speak at 4091 instead.
+        pm: {
+            deviceType:    11,
+            channelPeriod: 8182,
             rfFrequency:   57,
             networkKey:    keys.antPlus,
         },
@@ -463,6 +518,15 @@ function ChannelConfig() {
             searchTimeout:    30,
             lowSearchTimeout: 2,
         },
+        // A remembered device may be absent. High-priority search stays off
+        // so it does not take airtime from the scan, and 255 holds the
+        // channel until the device appears or the stick closes.
+        listening: {
+            enable:           1,
+            extended:         undefined,
+            searchTimeout:    0,
+            lowSearchTimeout: 255,
+        },
     };
 
     function getProfile(value) {
@@ -476,7 +540,7 @@ function ChannelConfig() {
     function get(args = {}) {
         const status  = getStatus(args.status);
         const profile = getProfile(args.profile);
-        return {
+        const config = {
             channelNumber:    args.channelNumber,
             deviceNumber:     args.deviceNumber,
             channelType:      args.channelType || 0,
@@ -484,6 +548,8 @@ function ChannelConfig() {
             ...profile,
             ...status,
         };
+        if(exists(args.channelPeriod)) config.channelPeriod = args.channelPeriod;
+        return config;
     }
 
     return Object.freeze({
@@ -646,7 +712,7 @@ function HRM(args = {}) {
     });
 }
 
-// Channel 0 is free: the trainer tracks on 1 and a strap tracks on 2.
+// Channel 0 is the scan. A trainer tracks on 1, a strap on 2, a meter on 3.
 // This channel only listens. Connect opens the role channel on its own.
 function BackgroundScan() {
     const device = Device({
@@ -666,10 +732,100 @@ function BackgroundScan() {
     };
 }
 
+function PowerMeter(args = {}) {
+    // 8182 is 4 messages a second. 4091 is the other rate in the profile.
+    // A matching meter sends several times a second, so silence means the other rate.
+    const name = 'ant:powerMeter';
+    const periods = [8182, 4091];
+    const silenceMs = 3000;
+    const onMeasurement = args.onMeasurement || function () {};
+    let periodIndex = 0;
+    let heard = false;
+    let timer;
+    let followed;
+
+    const device = Device({
+        name,
+        channelNumber: 3,
+        onData,
+        profile: 'pm',
+        channelPeriod: periods[0],
+    });
+
+    const onConnected = xf.sub(`${name}:connected`, function () {
+        if(!equals(periodIndex, 0)) return;
+        clearTimer();
+        heard = false;
+        timer = setTimeout(tryFastPeriod, silenceMs);
+    });
+    const onDisconnected = xf.sub(`${name}:disconnected`, clearTimer);
+
+    function clearTimer() {
+        if(!timer) return;
+        clearTimeout(timer);
+        timer = undefined;
+    }
+
+    function tryFastPeriod() {
+        timer = undefined;
+        if(heard || !followed || !device.isConnected()) return;
+        if(!equals(periodIndex, 0)) return;
+        periodIndex = 1;
+        device.setChannelPeriod(periods[1]);
+        device.pair(followed.channelId, followed.quiet);
+    }
+
+    function pair(channelId, quiet) {
+        followed = { channelId: channelId, quiet: quiet };
+        periodIndex = 0;
+        heard = false;
+        clearTimer();
+        device.setChannelPeriod(periods[0]);
+        device.pair(channelId, quiet);
+    }
+
+    function stop() {
+        clearTimer();
+        xf.unsub(`${name}:connected`, onConnected);
+        xf.unsub(`${name}:disconnected`, onDisconnected);
+        device.stop();
+    }
+
+    function onData(payload) {
+        heard = true;
+        clearTimer();
+        const data = existance(pm.decode(payload), {});
+        const measurement = {};
+
+        if(exists(data.power)) measurement.power = data.power;
+        if(exists(data.cadence)) measurement.cadence = data.cadence;
+        if(exists(data.manufacturerId)) measurement.manufacturerId = data.manufacturerId;
+        if(exists(data.modelNumber)) measurement.modelNumber = data.modelNumber;
+        if(exists(data.hardwareRevision)) measurement.hardwareRevision = data.hardwareRevision;
+
+        if(exists(measurement.power) || exists(measurement.cadence) ||
+           exists(measurement.manufacturerId)) {
+            onMeasurement(measurement);
+        }
+    }
+
+    return Object.freeze({
+        isConnected: device.isConnected,
+        connect:     device.connect,
+        disconnect:  device.disconnect,
+        pair,
+        cancel:      device.cancel,
+        start:       device.start,
+        stop,
+        onData,
+    });
+}
+
 function Devices(args = {}) {
     let scan;
     let hrm;
     let controllable;
+    let powerMeter;
     const onControl = args.onControl || function () {};
     const onMeasurement = args.onMeasurement || function () {};
 
@@ -677,9 +833,11 @@ function Devices(args = {}) {
         if(scan) scan.stop();
         if(hrm) hrm.stop();
         if(controllable) controllable.stop();
+        if(powerMeter) powerMeter.stop();
         scan = undefined;
         hrm = undefined;
         controllable = undefined;
+        powerMeter = undefined;
     }
 
     function open() {
@@ -694,9 +852,13 @@ function Devices(args = {}) {
             onControl: onControl,
             onMeasurement: function (data) { onMeasurement('trainer', data); },
         });
+        powerMeter = PowerMeter({
+            onMeasurement: function (data) { onMeasurement('powerMeter', data); },
+        });
         scan.start();
         hrm.start();
         controllable.start();
+        powerMeter.start();
     }
 
     const readyListener = xf.sub('ant:driver:ready', open);
@@ -715,8 +877,9 @@ function Devices(args = {}) {
     stop.scan = function () { return scan; };
     stop.trainer = function () { return controllable; };
     stop.heartRate = function () { return hrm; };
+    stop.powerMeter = function () { return powerMeter; };
     return stop;
 }
 
-export { Device, Controllable, Devices, };
+export { Device, Controllable, PowerMeter, Devices, };
 

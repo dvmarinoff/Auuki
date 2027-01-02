@@ -305,6 +305,8 @@ function HR() {
         if(equals(dataPage, 6)) return pages.dataPage6.decode(dataview);
         if(equals(dataPage, 7)) return pages.dataPage7.decode(dataview);
         if(equals(dataPage, 80)) return common.commonPage80.decode(dataview);
+        if(equals(dataPage, 81)) return common.commonPage81.decode(dataview);
+        if(equals(dataPage, 82)) return common.commonPage82.decode(dataview);
         return dataview;
     }
 

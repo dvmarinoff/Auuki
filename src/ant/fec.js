@@ -755,6 +755,8 @@ function FEC() {
         if(equals(dataPage, 16)) return pages.dataPage16.decode(dataview);
         if(equals(dataPage, 25)) return pages.dataPage25.decode(dataview);
         if(equals(dataPage & 0x7F, 80)) return common.commonPage80.decode(dataview);
+        if(equals(dataPage & 0x7F, 81)) return common.commonPage81.decode(dataview);
+        if(equals(dataPage & 0x7F, 82)) return common.commonPage82.decode(dataview);
         return dataview;
     }
 

@@ -23,7 +23,10 @@ function fakeAnt() {
         isConnected(role) { return role === 'trainer' && trainer; },
         search(role) { calls.push('search:' + role); },
         disconnect(role) { calls.push('disconnect:' + role); },
-        pair(role, channelId) { calls.push('pair:' + role + ':' + channelId.deviceType); },
+        pair(role, channelId, quiet) {
+            const mark = quiet ? ':quiet' : '';
+            calls.push('pair:' + role + ':' + channelId.deviceType + mark);
+        },
         cancel() { calls.push('cancel'); },
         setTarget(role, target) { calls.push(JSON.stringify(target)); },
         stop() {},
@@ -150,6 +153,23 @@ test('a browser that can open a stick starts on Discover and tries a remembered 
     }
 });
 
+test('a quiet pair is forwarded to that role only', () => {
+    const ant = fakeAnt();
+    const session = startAnt({ createAnt: function () { return ant; } });
+
+    try {
+        xf.dispatch('ui:ant:device:pair', {
+            role: 'trainer',
+            channelId: { deviceNumber: 46731, deviceType: 17, transmissionType: 1 },
+            quiet: true,
+        });
+        expect(ant.calls).toContain('pair:trainer:17:quiet');
+        expect(ant.calls).not.toContain('pair:heartRate:17:quiet');
+    } finally {
+        session.stop();
+    }
+});
+
 test('a device card pairs only its own role', () => {
     const ant = fakeAnt();
     const session = startAnt({ createAnt: function () { return ant; } });
@@ -176,6 +196,62 @@ test('a device card pairs only its own role', () => {
         xf.dispatch('ui:ant:dongle:disconnect');
         expect(ant.calls.slice(beforeClose)).toEqual(['close']);
     } finally {
+        session.stop();
+    }
+});
+
+test('a lost device clears its own ride numbers', () => {
+    const ant = fakeAnt();
+    const session = startAnt({ createAnt: function () { return ant; } });
+    const power = heard('power');
+    const speed = heard('speed');
+    const heart = heard('heartRate');
+    const name = heard('ant:controllable:name');
+
+    try {
+        useSources({
+            power: 'ble:controllable',
+            speed: 'ble:controllable',
+            heartRate: 'ant:hrm',
+        });
+        session.onMeasurement('heartRate', { heartRate: 72 });
+        session.onMeasurement('trainer', { power: 50, speed: 3 });
+        session.onDevice('heartRate', 'lost');
+        expect(heart.values).toEqual([72, 0]);
+        expect(power.values).toEqual([]);
+        expect(speed.values).toEqual([]);
+
+        useSources({
+            power: 'ble:controllable',
+            speed: 'ble:controllable',
+            heartRate: 'ble:heartRateMonitor',
+        });
+        session.onDevice('heartRate', 'lost');
+        expect(heart.values).toEqual([72, 0]);
+
+        useSources({
+            power: 'ant:controllable',
+            speed: 'ant:controllable',
+            heartRate: 'ant:hrm',
+        });
+        xf.dispatch('ant:search:pair', {
+            deviceNumber: 46731,
+            deviceType: 17,
+            transmissionType: 1,
+        });
+        session.onDevice('trainer', 'connected');
+        session.onMeasurement('trainer', { power: 200, speed: 10 });
+        session.onMeasurement('heartRate', { heartRate: 80 });
+        session.onDevice('trainer', 'lost');
+        expect(power.values).toEqual([200, 0]);
+        expect(speed.values).toEqual([10, 0]);
+        expect(heart.values).toEqual([72, 0, 80]);
+        expect(name.values).toEqual(['46731']);
+    } finally {
+        power.stop();
+        speed.stop();
+        heart.stop();
+        name.stop();
         session.stop();
     }
 });
@@ -210,6 +286,50 @@ test('the trainer name starts as the radio id and then adds the manufacturer', (
         session.onMeasurement('trainer', { manufacturerId: 89 });
         expect(name.values).toEqual(['46731', 'Tacx 46731', '--']);
     } finally {
+        name.stop();
+        session.stop();
+    }
+});
+
+test('a power meter publishes watts when it is the selected source', () => {
+    const ant = fakeAnt();
+    const session = startAnt({ createAnt: function () { return ant; } });
+    const power = heard('power');
+    const cadence = heard('cadence');
+    const name = heard('ant:powerMeter:name');
+
+    try {
+        useSources({
+            power: 'ant:powerMeter',
+            cadence: 'ant:powerMeter',
+        });
+        xf.dispatch('ant:search:pair', {
+            deviceNumber: 80,
+            deviceType: 11,
+            transmissionType: 5,
+        });
+        expect(ant.calls).toContain('pair:powerMeter:11');
+
+        session.onDevice('powerMeter', 'connected');
+        expect(name.values).toEqual(['80']);
+
+        session.onMeasurement('powerMeter', { power: 250, cadence: 90 });
+        session.onMeasurement('powerMeter', {
+            manufacturerId: 263,
+            modelNumber: 1,
+            hardwareRevision: 1,
+        });
+        expect(power.values).toEqual([250]);
+        expect(cadence.values).toEqual([90]);
+        expect(name.values).toEqual(['80', 'Favero 80']);
+
+        session.onDevice('powerMeter', 'disconnected');
+        expect(power.values).toEqual([250, 0]);
+        expect(cadence.values).toEqual([90, 0]);
+        expect(name.values).toEqual(['80', 'Favero 80', '--']);
+    } finally {
+        power.stop();
+        cadence.stop();
         name.stop();
         session.stop();
     }

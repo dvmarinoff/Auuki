@@ -168,12 +168,66 @@ customElements.define('source-switch', SourceSwitch);
 const searchWindowMs = 60000;
 const trainerType = 17;
 const heartType = 120;
+const powerType = 11;
 const trainerMetrics = [
     ['power', 'Power'],
     ['cadence', 'Cadence'],
     ['speed', 'Speed'],
     ['heartRate', 'Heart Rate'],
 ];
+const powerMetrics = [
+    ['power', 'Power'],
+    ['cadence', 'Cadence'],
+];
+const memoryKey = 'ant:remembered';
+
+function emptyMemory() {
+    return { trainer: null, heartRate: null, powerMeter: null };
+}
+
+function validSlot(slot, type) {
+    if(!slot || !exists(slot.deviceNumber) || equals(slot.deviceNumber, 0)) return null;
+    const deviceType = exists(slot.deviceType) ? (slot.deviceType & 0x7F) : 0;
+    if(!equals(deviceType, type)) return null;
+    return {
+        deviceNumber: slot.deviceNumber,
+        deviceType: type,
+        transmissionType: exists(slot.transmissionType) ? slot.transmissionType : 0,
+        name: exists(slot.name) ? String(slot.name) : '',
+    };
+}
+
+function readMemory() {
+    try {
+        const raw = window.localStorage.getItem(memoryKey);
+        if(!exists(raw)) return emptyMemory();
+        const parsed = JSON.parse(raw);
+        return {
+            trainer: validSlot(parsed && parsed.trainer, trainerType),
+            heartRate: validSlot(parsed && parsed.heartRate, heartType),
+            powerMeter: validSlot(parsed && parsed.powerMeter, powerType),
+        };
+    } catch(error) {
+        return emptyMemory();
+    }
+}
+
+function writeMemory(memory) {
+    try {
+        window.localStorage.setItem(memoryKey, JSON.stringify({
+            trainer: validSlot(memory.trainer, trainerType),
+            heartRate: validSlot(memory.heartRate, heartType),
+            powerMeter: validSlot(memory.powerMeter, powerType),
+        }));
+    } catch(error) {
+        console.error(error);
+    }
+}
+
+function slotKey(slot) {
+    if(!slot) return '';
+    return slot.deviceType + ':' + slot.deviceNumber;
+}
 
 function kindOf(deviceType) {
     if(equals(deviceType, trainerType)) {
@@ -182,6 +236,9 @@ function kindOf(deviceType) {
     if(equals(deviceType, heartType)) {
         return { role: 'heartRate', label: 'HRM', use: 'ant:hrm' };
     }
+    if(equals(deviceType, powerType)) {
+        return { role: 'powerMeter', label: 'Power Meter', use: 'ant:powerMeter' };
+    }
 }
 
 class ANTDeviceRequest extends HTMLElement {
@@ -189,6 +246,10 @@ class ANTDeviceRequest extends HTMLElement {
         super();
         this.devices = new Map();
         this.pending = {};
+        this.skip = {};
+        this.quiet = {};
+        this.opening = {};
+        this.listening = {};
         this.searching = false;
         this.expectClose = false;
         this.closed = false;
@@ -226,12 +287,19 @@ class ANTDeviceRequest extends HTMLElement {
         xf.sub('ant:search:found', this.onFound.bind(this), this.signal);
         xf.sub('ant:controllable:connected', this.onTrainerConnected.bind(this), this.signal);
         xf.sub('ant:controllable:disconnected', this.onTrainerDisconnected.bind(this), this.signal);
+        xf.sub('ant:controllable:lost', this.onTrainerLost.bind(this), this.signal);
         xf.sub('ant:controllable:name', this.onTrainerName.bind(this), this.signal);
         xf.sub('ant:controllable:reading', this.onTrainerReading.bind(this), this.signal);
         xf.sub('ant:hrm:connected', this.onHeartConnected.bind(this), this.signal);
         xf.sub('ant:hrm:disconnected', this.onHeartDisconnected.bind(this), this.signal);
+        xf.sub('ant:hrm:lost', this.onHeartLost.bind(this), this.signal);
         xf.sub('ant:hrm:name', this.onHeartName.bind(this), this.signal);
         xf.sub('ant:hrm:reading', this.onHeartReading.bind(this), this.signal);
+        xf.sub('ant:powerMeter:connected', this.onPowerConnected.bind(this), this.signal);
+        xf.sub('ant:powerMeter:disconnected', this.onPowerDisconnected.bind(this), this.signal);
+        xf.sub('ant:powerMeter:lost', this.onPowerLost.bind(this), this.signal);
+        xf.sub('ant:powerMeter:name', this.onPowerName.bind(this), this.signal);
+        xf.sub('ant:powerMeter:reading', this.onPowerReading.bind(this), this.signal);
         xf.sub('db:measurement', this.onMeasurement.bind(this), this.signal);
     }
     disconnectedCallback() {
@@ -298,11 +366,13 @@ class ANTDeviceRequest extends HTMLElement {
         this.hideError();
         this.showSearch();
         const self = this;
-        // The trainer and the strap are created by the same ready event.
+        // The trainer, the strap, and the power meter are created by the same ready event.
         // The scan has to start after that listener has built them.
         setTimeout(function () {
             if(self.closed || self.blocked()) return;
             if(!self.$search || self.$search.hidden) return;
+            self.showRemembered();
+            self.openRemembered();
             self.beginSearch();
         }, 0);
     }
@@ -321,6 +391,11 @@ class ANTDeviceRequest extends HTMLElement {
         this.clearTimer();
         this.searching = false;
         this.renderSearchButton();
+        // The next open is a new session, so a saved device is tried again.
+        this.skip = {};
+        this.quiet = {};
+        this.opening = {};
+        this.listening = {};
         this.clearDevices();
         this.showDiscover();
         if(this.expectClose) {
@@ -372,32 +447,32 @@ class ANTDeviceRequest extends HTMLElement {
         const existing = this.devices.get(key);
         if(existing) {
             existing.channelId = channelId;
+            existing.heard = true;
+            this.rememberChannel(existing);
+            if(!existing.connected && existing.idEl) {
+                existing.idEl.textContent = String(existing.deviceNumber);
+            }
             return;
         }
-        const card = document.createElement('div');
-        card.className = 'ant-device-card';
-        card.dataset.key = key;
-        const row = {
-            key: key,
-            card: card,
-            channelId: channelId,
-            deviceNumber: channelId.deviceNumber,
-            role: kind.role,
-            label: kind.label,
-            use: kind.use,
-            connected: false,
-            readings: {},
-        };
+        const row = this.makeRow(key, channelId, kind);
+        row.heard = true;
         this.devices.set(key, row);
         this.render(row);
-        this.$list.appendChild(card);
+        this.$list.appendChild(row.card);
     }
     onListPointer(e) {
         const card = e.target.closest('.ant-device-card');
         if(!card) return;
         const row = this.devices.get(card.dataset.key);
         if(!row) return;
+        if(e.target.closest('switch-toggle')) {
+            this.onAutoToggle(row);
+            return;
+        }
         if(e.target.closest('.ant-device-card--connect')) {
+            this.quiet[row.role] = false;
+            this.listening[row.role] = false;
+            this.opening[row.role] = false;
             this.pending[row.role] = row.key;
             xf.dispatch('ui:ant:device:pair', {
                 role: row.role,
@@ -406,6 +481,11 @@ class ANTDeviceRequest extends HTMLElement {
             return;
         }
         if(e.target.closest('.ant-device-card--disconnect')) {
+            // The saved choice stays on. This stick session does not open it again.
+            this.skip[row.role] = true;
+            this.quiet[row.role] = false;
+            this.listening[row.role] = false;
+            this.opening[row.role] = false;
             xf.dispatch('ui:ant:device:disconnect', row.role);
         }
     }
@@ -413,11 +493,23 @@ class ANTDeviceRequest extends HTMLElement {
     onHeartConnected() { this.onRoleConnected('heartRate'); }
     onTrainerDisconnected() { this.onRoleDisconnected('trainer'); }
     onHeartDisconnected() { this.onRoleDisconnected('heartRate'); }
+    onTrainerLost() { this.onRoleLost('trainer'); }
+    onHeartLost() { this.onRoleLost('heartRate'); }
     onTrainerName(value) { this.onName('trainer', value); }
     onHeartName(value) { this.onName('heartRate', value); }
     onTrainerReading(data) { this.onReading('trainer', data); }
     onHeartReading(data) { this.onReading('heartRate', data); }
+    onPowerConnected() { this.onRoleConnected('powerMeter'); }
+    onPowerDisconnected() { this.onRoleDisconnected('powerMeter'); }
+    onPowerLost() { this.onRoleLost('powerMeter'); }
+    onPowerName(value) { this.onName('powerMeter', value); }
+    onPowerReading(data) { this.onReading('powerMeter', data); }
     onRoleConnected(role) {
+        if(this.quiet[role]) {
+            this.opening[role] = false;
+            this.listening[role] = true;
+            return;
+        }
         const row = this.pending[role] && this.devices.get(this.pending[role]);
         if(!row) return;
         const demoted = [];
@@ -435,14 +527,26 @@ class ANTDeviceRequest extends HTMLElement {
         this.placeConnected(row);
     }
     onRoleDisconnected(role) {
+        this.opening[role] = false;
+        this.quiet[role] = false;
+        this.listening[role] = false;
         const loose = [];
         this.devices.forEach(function (row) {
             if(equals(row.role, role) && row.connected) loose.push(row);
         });
         for(let i = 0; i < loose.length; i++) {
             loose[i].connected = false;
+            // render() paints whatever is still in the bag. An empty bag
+            // keeps the old heart rate from coming back on the next connect.
+            loose[i].readings = {};
             this.render(loose[i]);
         }
+    }
+    onRoleLost(role) {
+        const row = this.connectedRow(role);
+        if(!row) return;
+        row.readings = {};
+        this.paint(row);
     }
     onName(role, value) {
         if(!exists(value) || equals(value, '--')) return;
@@ -451,9 +555,11 @@ class ANTDeviceRequest extends HTMLElement {
         if(!row) return;
         row.displayName = value;
         if(row.connected && row.idEl) row.idEl.textContent = value;
+        this.rememberName(row);
     }
     onReading(role, data) {
         if(!data) return;
+        this.hear(role);
         const row = this.connectedRow(role);
         if(!row) return;
         row.readings = Object.assign(row.readings || {}, data);
@@ -494,8 +600,10 @@ class ANTDeviceRequest extends HTMLElement {
     }
     dropDisconnected() {
         const gone = [];
+        const self = this;
         this.devices.forEach(function (row, key) {
-            if(!row.connected) gone.push(key);
+            // A remembered device stays through a new search, heard or not.
+            if(!row.connected && !self.isRemembered(row)) gone.push(key);
         });
         for(let i = 0; i < gone.length; i++) {
             const row = this.devices.get(gone[i]);
@@ -510,8 +618,169 @@ class ANTDeviceRequest extends HTMLElement {
         this.devices.clear();
         this.pending = {};
     }
+    makeRow(key, channelId, kind) {
+        const card = document.createElement('div');
+        card.className = 'ant-device-card';
+        card.dataset.key = key;
+        return {
+            key: key,
+            card: card,
+            channelId: channelId,
+            deviceNumber: channelId.deviceNumber,
+            role: kind.role,
+            label: kind.label,
+            use: kind.use,
+            connected: false,
+            heard: false,
+            readings: {},
+        };
+    }
+    showRemembered() {
+        const memory = readMemory();
+        this.addRemembered(memory.trainer);
+        this.addRemembered(memory.heartRate);
+        this.addRemembered(memory.powerMeter);
+    }
+    addRemembered(slot) {
+        if(!slot) return;
+        const key = slotKey(slot);
+        if(this.devices.has(key)) return;
+        const kind = kindOf(slot.deviceType);
+        if(!kind) return;
+        const row = this.makeRow(key, {
+            deviceNumber: slot.deviceNumber,
+            deviceType: slot.deviceType,
+            transmissionType: slot.transmissionType,
+        }, kind);
+        if(slot.name) row.displayName = slot.name;
+        this.devices.set(key, row);
+        this.render(row);
+        this.placeRemembered(row);
+    }
+    placeRemembered(row) {
+        const list = this.$list;
+        let anchor = null;
+        const cards = list.children;
+        for(let i = 0; i < cards.length; i++) {
+            const other = this.devices.get(cards[i].dataset.key);
+            if(!other || equals(other.key, row.key)) continue;
+            if(other.connected || this.isRemembered(other)) anchor = cards[i];
+            else break;
+        }
+        if(anchor) anchor.after(row.card);
+        else list.insertBefore(row.card, list.firstChild);
+    }
+    openRemembered() {
+        this.openSlot('trainer');
+        this.openSlot('heartRate');
+        this.openSlot('powerMeter');
+    }
+    openSlot(role) {
+        // This channel is already opening or already listening.
+        // Pairing again would close it and start over on the same channel.
+        if(this.skip[role] || this.opening[role] || this.listening[role]) return;
+        const slot = readMemory()[role];
+        if(!slot) return;
+        const row = this.devices.get(slotKey(slot));
+        if(!row || row.connected) return;
+        this.opening[role] = true;
+        this.quiet[role] = true;
+        this.pending[role] = row.key;
+        xf.dispatch('ui:ant:device:pair', {
+            role: role,
+            channelId: row.channelId,
+            quiet: true,
+        });
+    }
+    onAutoToggle(row) {
+        const memory = readMemory();
+        const currentKey = slotKey(memory[row.role]);
+        if(equals(currentKey, row.key)) {
+            memory[row.role] = null;
+            writeMemory(memory);
+            this.render(row);
+            return;
+        }
+        const previous = currentKey && this.devices.get(currentKey);
+        memory[row.role] = {
+            deviceNumber: row.deviceNumber,
+            deviceType: row.channelId.deviceType & 0x7F,
+            transmissionType: exists(row.channelId.transmissionType) ? row.channelId.transmissionType : 0,
+            name: row.displayName || '',
+        };
+        writeMemory(memory);
+        if(previous && !equals(previous.key, row.key)) {
+            if(!previous.connected && !previous.heard) this.removeRow(previous);
+            else this.render(previous);
+        }
+        this.render(row);
+        if(row.connected) return;
+        this.skip[row.role] = false;
+        this.quiet[row.role] = false;
+        this.listening[row.role] = false;
+        this.opening[row.role] = false;
+        this.pending[row.role] = row.key;
+        xf.dispatch('ui:ant:device:pair', {
+            role: row.role,
+            channelId: {
+                deviceNumber: row.deviceNumber,
+                deviceType: row.channelId.deviceType & 0x7F,
+                transmissionType: exists(row.channelId.transmissionType) ? row.channelId.transmissionType : 0,
+            },
+        });
+    }
+    isRemembered(row) {
+        return equals(slotKey(readMemory()[row.role]), row.key);
+    }
+    rememberChannel(row) {
+        if(!this.isRemembered(row)) return;
+        const memory = readMemory();
+        const slot = memory[row.role];
+        if(!slot) return;
+        const transmissionType = exists(row.channelId.transmissionType) ? row.channelId.transmissionType : 0;
+        if(equals(slot.transmissionType, transmissionType)) return;
+        slot.transmissionType = transmissionType;
+        memory[row.role] = slot;
+        writeMemory(memory);
+    }
+    rememberName(row) {
+        if(!this.isRemembered(row) || !row.displayName) return;
+        const memory = readMemory();
+        const slot = memory[row.role];
+        if(!slot || equals(slot.name, row.displayName)) return;
+        slot.name = row.displayName;
+        memory[row.role] = slot;
+        writeMemory(memory);
+    }
+    hear(role) {
+        if(!this.quiet[role] && !this.listening[role]) return;
+        this.quiet[role] = false;
+        this.listening[role] = false;
+        this.opening[role] = false;
+        this.onRoleConnected(role);
+    }
+    removeRow(row) {
+        if(row.card && row.card.parentNode) row.card.parentNode.removeChild(row.card);
+        this.devices.delete(row.key);
+    }
+    autoControl(row) {
+        const line = document.createElement('div');
+        line.className = 'ant-device-card--auto';
+        const label = document.createElement('span');
+        label.className = 'ant-device-card--auto--label';
+        label.textContent = 'Auto connect';
+        const toggle = document.createElement('switch-toggle');
+        toggle.className = 'switch-toggle';
+        if(this.isRemembered(row)) toggle.classList.add('active');
+        const knob = document.createElement('div');
+        knob.className = 'toggle';
+        toggle.append(knob);
+        line.append(label, toggle);
+        return line;
+    }
     metricsFor(row) {
         if(equals(row.role, 'trainer')) return trainerMetrics;
+        if(equals(row.role, 'powerMeter')) return powerMetrics;
         if(row.cadence) return [['cadence', 'Cadence'], ['heartRate', 'Heart Rate']];
         return [['heartRate', 'Heart Rate']];
     }
@@ -526,14 +795,14 @@ class ANTDeviceRequest extends HTMLElement {
         kind.textContent = row.label;
         const id = document.createElement('span');
         id.className = 'ant-device-card--id';
-        id.textContent = row.connected && row.displayName
-            ? row.displayName
-            : String(row.deviceNumber);
+        const showName = row.displayName && (row.connected || (this.isRemembered(row) && !row.heard));
+        id.textContent = showName ? row.displayName : String(row.deviceNumber);
         info.append(kind, id);
         card.append(info);
         row.idEl = id;
 
         if(!row.connected) {
+            card.append(this.autoControl(row));
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'capsule-button primary ant-device-card--connect';
@@ -549,6 +818,7 @@ class ANTDeviceRequest extends HTMLElement {
             sources.append(this.sourceControl(metrics[i][0], metrics[i][1], row.use));
         }
         card.append(sources);
+        card.append(this.autoControl(row));
 
         const button = document.createElement('button');
         button.type = 'button';

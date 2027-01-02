@@ -6,10 +6,12 @@ import { createAnt } from './ant.js';
 
 const trainerId = 'ant:controllable';
 const heartId = 'ant:hrm';
+const powerId = 'ant:powerMeter';
 
 function roleId(role) {
     if(equals(role, 'trainer')) return trainerId;
     if(equals(role, 'heartRate')) return heartId;
+    if(equals(role, 'powerMeter')) return powerId;
 }
 
 function deviceTypeOf(channelId) {
@@ -58,6 +60,7 @@ function attach(ant) {
     let mode = ControlMode.erg;
     let paired = null;
     let trainerNumber;
+    let meterNumber;
     const listeners = [];
 
     function listen(type, handler) {
@@ -88,6 +91,7 @@ function attach(ant) {
             const type = deviceTypeOf(paired);
             const trainer = equals(role, 'trainer') && equals(type, 17);
             const strap = equals(role, 'heartRate') && equals(type, 120);
+            const meter = equals(role, 'powerMeter') && equals(type, 11);
             if(trainer) {
                 trainerNumber = paired.deviceNumber;
                 xf.dispatch(`${id}:name`, utils.deviceName(trainerNumber));
@@ -95,10 +99,22 @@ function attach(ant) {
             if(strap) {
                 xf.dispatch(`${id}:name`, String(paired.deviceNumber));
             }
+            if(meter) {
+                meterNumber = paired.deviceNumber;
+                xf.dispatch(`${id}:name`, utils.deviceName(meterNumber));
+            }
+        }
+
+        // The channel is still open and searching. The name stays.
+        // The ride number is cleared the same way as a real disconnect.
+        if(equals(status, 'lost')) {
+            zero(id);
+            return;
         }
 
         if(equals(status, 'disconnected')) {
             if(equals(role, 'trainer')) trainerNumber = undefined;
+            if(equals(role, 'powerMeter')) meterNumber = undefined;
             xf.dispatch(`${id}:name`, '--');
             zero(id);
         }
@@ -120,6 +136,9 @@ function attach(ant) {
         if(equals(role, 'trainer') && utils.manufacturerName(data.manufacturerId) && exists(trainerNumber)) {
             xf.dispatch(`${id}:name`, utils.deviceName(trainerNumber, data.manufacturerId));
         }
+        if(equals(role, 'powerMeter') && utils.manufacturerName(data.manufacturerId) && exists(meterNumber)) {
+            xf.dispatch(`${id}:name`, utils.deviceName(meterNumber, data.manufacturerId));
+        }
     }
 
     function onControl(role, result) {
@@ -132,6 +151,7 @@ function attach(ant) {
         paired = channelId;
         ant.pair('trainer', channelId);
         ant.pair('heartRate', channelId);
+        ant.pair('powerMeter', channelId);
     }
 
     function onPowerTarget(power) {
@@ -167,7 +187,7 @@ function attach(ant) {
     listen('ui:ant:device:pair', function (detail) {
         if(!detail || !detail.channelId) return;
         paired = detail.channelId;
-        ant.pair(detail.role, detail.channelId);
+        ant.pair(detail.role, detail.channelId, detail.quiet);
     });
     listen('ui:ant:device:disconnect', function (role) {
         ant.disconnect(role);

@@ -1979,6 +1979,9 @@ class SwitchToggle extends DataView {
         super();
     }
     subs() {
+        // No prop means the card owns the click and the saved choice.
+        // A store subscription here would write one shared field and can post an OAuth feature.
+        if(!this.prop) return;
         xf.sub(`db:${this.prop}`, this.onUpdate.bind(this), this.signal);
         this.addEventListener('pointerup', this.onPointerup.bind(this), this.signal);
     }

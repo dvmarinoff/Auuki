@@ -3266,6 +3266,25 @@ battery-level {
     line-height: normal;
 }
 
+.ant-device-card--auto {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.ant-device-card--auto--label {
+    color: var(--white);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: normal;
+}
+
+.ant-device-card--auto switch-toggle {
+    margin-left: auto;
+}
+
 .ant-device-card--sources {
     display: flex;
     justify-content: center;

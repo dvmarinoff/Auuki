@@ -37,9 +37,15 @@ function createAnt(args = {}) {
     listen('ant:controllable:connecting', function () { onDevice('trainer', 'connecting'); });
     listen('ant:controllable:connected', function () { onDevice('trainer', 'connected'); });
     listen('ant:controllable:disconnected', function () { onDevice('trainer', 'disconnected'); });
+    listen('ant:controllable:lost', function () { onDevice('trainer', 'lost'); });
     listen('ant:hrm:connecting', function () { onDevice('heartRate', 'connecting'); });
     listen('ant:hrm:connected', function () { onDevice('heartRate', 'connected'); });
     listen('ant:hrm:disconnected', function () { onDevice('heartRate', 'disconnected'); });
+    listen('ant:hrm:lost', function () { onDevice('heartRate', 'lost'); });
+    listen('ant:powerMeter:connecting', function () { onDevice('powerMeter', 'connecting'); });
+    listen('ant:powerMeter:connected', function () { onDevice('powerMeter', 'connected'); });
+    listen('ant:powerMeter:disconnected', function () { onDevice('powerMeter', 'disconnected'); });
+    listen('ant:powerMeter:lost', function () { onDevice('powerMeter', 'lost'); });
 
     driver.init();
 
@@ -47,6 +53,7 @@ function createAnt(args = {}) {
         if(equals(role, 'scan')) return devices.scan();
         if(equals(role, 'trainer')) return devices.trainer();
         if(equals(role, 'heartRate')) return devices.heartRate();
+        if(equals(role, 'powerMeter')) return devices.powerMeter();
     }
 
     function search(role) {
@@ -98,14 +105,16 @@ function createAnt(args = {}) {
             const scan = deviceFor('scan');
             const trainer = deviceFor('trainer');
             const heart = deviceFor('heartRate');
+            const meter = deviceFor('powerMeter');
             if(scan) scan.cancel();
             if(trainer) trainer.cancel();
             if(heart) heart.cancel();
+            if(meter) meter.cancel();
         },
-        pair: function (role, channelId) {
+        pair: function (role, channelId, quiet) {
             const device = deviceFor(role);
             if(!device) return;
-            device.pair(channelId);
+            device.pair(channelId, quiet);
         },
         disconnect: disconnect,
         setTarget: setTarget,
