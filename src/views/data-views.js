@@ -1,4 +1,4 @@
-import { xf, exists, existance, validate, equals, isNumber, last, empty, avg, toFixed, formatDate, } from '../functions.js';
+import { xf, exists, existance, validate, equals, isNumber, last, empty, avg, toFixed, formatDate, clamp, parseBool, } from '../functions.js';
 import { formatTime } from '../utils.js';
 import { models } from '../models/models.js';
 import { DialogMsg } from '../models/enums.js';
@@ -87,6 +87,331 @@ class DataView extends HTMLElement {
 }
 
 customElements.define('data-view', DataView);
+
+
+class ConfigurationInput extends DataView {
+    setDefaults() {
+        let effectAttribute = this.getAttribute('effect');
+        if(!exists(effectAttribute)) {
+            console.error(`:error :ConfigurationInput :effect attrubute not set`);
+        }
+
+        this.selectors = {input: 'input',};
+        this.effects = {set: effectAttribute,};
+        this.parse = parseInt;
+    }
+    config() {
+        this.setDefaults();
+        this.$input = this.querySelector(this.selectors.input);
+
+        this.addEventListener('change', this.onChange.bind(this), this.signal);
+    }
+    transform(state) {
+        return Math.round(this.state);
+    }
+    weightPair() {
+        const pair = this.querySelector('value-unit-pair');
+        if(!exists(pair)) return undefined;
+        const type = exists(pair.type) ? pair.type : pair.getAttribute('type');
+        if(!equals(type, 'weight')) return undefined;
+        return pair;
+    }
+    onChange(e) {
+        const displayValue = this.parse(e.target.value);
+        const pair = this.weightPair();
+        this.state = exists(pair) ? pair.toKilograms(displayValue) : displayValue;
+        xf.dispatch(`${this.effects.set}`, this.state);
+    }
+    render() {
+        const pair = this.weightPair();
+        if(exists(pair)) {
+            pair.showKilograms(this.state);
+            return;
+        }
+        this.$input.value = this.transform(this.state);
+    }
+}
+
+customElements.define('configuration-input', ConfigurationInput);
+
+
+// if default model state is NOT equal to active view state use the active attribute
+class CapsuleOption extends DataView {
+    setDefaults() {
+        let effectAttribute = this.getAttribute('effect');
+        if(!exists(effectAttribute)) {
+            console.error(`:error :CapsuleOption :effect attrubute not set`);
+        }
+
+        let modelAttribute = this.getAttribute('model');
+        if(!exists(effectAttribute)) {
+            console.error(`:error :CapsuleOption :model attrubute not set`);
+        }
+        let model = models[modelAttribute];
+        if(!exists(model)) {
+            console.error(`:error :CapsuleOption :model not found`);
+        }
+
+
+        this.selectors = {icon: 'svg', header: 'h4', subheader: 'p',};
+        this.effects = {set: effectAttribute,};
+        this.model = model;
+        this.parse = parseFloat;
+        this.activeState = this.model.defaultValue();
+
+        let activeAttribute = this.getAttribute('active');
+        if(exists(activeAttribute) && !empty(activeAttribute)) {
+            if(equals(activeAttribute, 'true') || equals(activeAttribute, 'false')) {
+                this.activeState = parseBool(activeAttribute);
+            } else {
+                this.activeState = activeAttribute;
+            }
+        }
+    }
+    config() {
+        this.setDefaults();
+        this.$icon = this.querySelector(this.selectors.icon);
+        this.$header = this.querySelector(this.selectors.header);
+        this.$subheader = this.querySelector(this.selectors.subheader);
+
+        this.addEventListener('pointerup', this.onPointerup.bind(this), this.signal);
+
+    }
+    onPointerup(e) {
+        this.state = this.parse(e.target.value);
+        xf.dispatch(`${this.effects.set}`, this.state);
+    }
+    render() {
+        if(equals(this.state, this.activeState)) {
+            this.classList.add('active');
+        } else {
+            this.classList.remove('active');
+        }
+    }
+}
+
+customElements.define('capsule-option', CapsuleOption);
+
+
+class ValueUnitPair extends DataView {
+    getDefaults() {
+        return {
+            types: ['weight', 'distance'],
+            prop: 'db:measurement',
+        };
+    }
+    setDefaults() {
+        let typeAttribute = this.getAttribute('type');
+        if(!exists(typeAttribute)) {
+            console.error(`:error :ValueUnitPair :type attrubute not set`);
+        }
+        this.type = typeAttribute ?? 'weight';
+        if(!this.getDefaults().types.includes(this.type)) {
+            console.error(`:error :ValueUnitPair :type ${this.type} is not supported`);
+            this.type = 'weight';
+        }
+
+        this.selectors = {value: '.value', unit: '.unit'};
+        this.oneMile = 1609.34;
+        this.oneKilometer = 1000;
+        this.lbsPerKilogram = 2.20462;
+        this.kilogramsPerLb = 0.453592;
+    }
+    // The label is the unit of the number in the box. The measurement state can still be the previous one.
+    toKilograms(displayValue) {
+        const unit = this.readUnit();
+        if(equals(unit, 'lbs') || equals(unit, 'lb')) {
+            return Math.round(this.kilogramsPerLb * displayValue);
+        }
+        return Math.round(displayValue);
+    }
+    showKilograms(kg) {
+        if(equals(this.state, 'imperial')) {
+            this.$value[this.valueAccess] = Math.round(this.lbsPerKilogram * kg);
+            this.$unit.textContent = 'lbs';
+            return;
+        }
+        this.$value[this.valueAccess] = Math.round(kg);
+        this.$unit.textContent = 'kg';
+    }
+    config() {
+        this.setDefaults();
+        this.$value = this.querySelector(this.selectors.value);
+        this.$unit = this.querySelector(this.selectors.unit);
+        this.valueAccess = this.$value instanceof HTMLInputElement
+            ? 'value'
+            : 'textContent';
+    }
+    readValue() {
+        return parseFloat(this.$value[this.valueAccess]);
+    }
+    readUnit() {
+        return this.$unit.textContent.trim().toLowerCase();
+    }
+    formatWeight() {
+        const weight = this.readValue();
+        const currentUnit = this.readUnit();
+        if(this.state === 'imperial') {
+            if(currentUnit === 'lbs') {
+                return {value: Math.round(weight), unit: 'lbs'};
+            }
+            return {value: Math.round(this.lbsPerKilogram * weight), unit: 'lbs'};
+        }
+        if(currentUnit === 'kg') {
+            return {value: Math.round(weight), unit: 'kg'};
+        }
+        return {value: Math.round(this.kilogramsPerLb * weight), unit: 'kg'};
+    }
+    toMeters(value, unit) {
+        if(unit === 'km') return value * 1000;
+        if(unit === 'mi' || unit === 'mile' || unit === 'miles') return value * 1609.34;
+        if(unit === 'yd' || unit === 'yard' || unit === 'yards') return value / 1.09361;
+        return value;
+    }
+    formatDistance() {
+        const meters = this.toMeters(this.readValue(), this.readUnit());
+        if(this.state === 'imperial') {
+            if(meters < this.oneMile) {
+                return {value: (meters * 1.09361).toFixed(0), unit: 'yd'};
+            }
+            return {value: (meters / this.oneMile).toFixed(2), unit: 'mi'};
+        }
+        if(meters < this.oneKilometer) {
+            return {value: meters.toFixed(0), unit: 'm'};
+        }
+        return {value: (meters / this.oneKilometer).toFixed(2), unit: 'km'};
+    }
+    formatUnit() {
+        if(this.type === 'distance') return this.formatDistance();
+        return this.formatWeight();
+    }
+    render() {
+        const formatted = this.formatUnit();
+        this.$value[this.valueAccess] = formatted.value;
+        this.$unit.textContent = formatted.unit;
+    }
+}
+
+customElements.define('value-unit-pair', ValueUnitPair);
+
+
+class TrainingZonesBarChart extends DataView {
+    setDefaults() {
+        let variantAttribute = this.getAttribute('variant');
+        if(!exists(variantAttribute)) {
+            console.error(`:error :TrainingZonesBarChart :variant attrubute not set`);
+        }
+        this.variant = variantAttribute;
+
+        this.variants = {
+            powerZones: 'power-zones',
+            heartRateZones: 'heart-rate-zones',
+            smo2Zones: 'smo2-zones',
+            metabolicPivot: 'metabolic-pivot'
+        };
+
+        this.selectors = {
+            zonesCont: '.zones',
+            zonesCollection: '.zone',
+            upperBoundsCont: equals(this.variant, this.variants.powerZones) ?
+                '.upper-bounds-cont.outer' :
+                '.upper-bounds-cont.inner',
+            upperBoundCollection: '.upper-bound',
+        };
+        this.model = models.trainingZones;
+    }
+    config() {
+        this.setDefaults();
+        this.$zonesCont = this.querySelector(this.selectors.zonesCont);
+        this.$zonesCollection = this.querySelectorAll(this.selectors.zonesCollection);
+        this.$upperBoundsCont = this.querySelector(this.selectors.upperBoundsCont);
+        this.$upperBoundsCollection = this.querySelectorAll(this.selectors.upperBoundCollection);
+        this.render();
+    }
+    transform(state) {
+        return Math.round(this.state);
+    }
+    renderUpperBounds(zones, cuts) {
+        for(let i = 0; i < cuts.length; i++) {
+            const cut = cuts[i];
+            const $bound = this.$upperBoundsCollection[i];
+            if(exists($bound)) {
+                $bound.textContent = Math.round(this.state * cut);
+            }
+        }
+
+        for(let i = 0; i < zones.length; i++) {
+            const $zone = this.$zonesCollection[i];
+            const zone = zones[i];
+            $zone.style.backgroundColor = zone.color;
+        }
+    }
+    render() {
+        if(equals(this.variant, this.variants.powerZones)) {
+            const cuts = this.model.powerCuts;
+            const zones = this.model.powerZones;
+
+            this.renderUpperBounds(zones, cuts);
+        }
+
+        if(equals(this.variant, this.variants.heartRateZones)) {
+            const cuts = this.model.heartRateCuts.slice(1);
+            const zones = this.model.heartRateZones.slice(1);
+
+            this.renderUpperBounds(zones, cuts);
+        }
+
+        if(equals(this.variant, this.variants.metabolicPivot)) {
+            const cuts = this.model.metabolicPivotCuts;
+            const zones = this.model.metabolicPivotZones;
+
+            this.renderUpperBounds(zones, cuts);
+        }
+
+        if(equals(this.variant, this.variants.smo2Zones)) {
+            const cuts = this.model.smo2Cuts;
+            const zones = this.model.smo2Zones;
+
+            this.renderUpperBounds(zones, cuts);
+        }
+    }
+}
+
+customElements.define('training-zones-bar-chart', TrainingZonesBarChart);
+
+
+class MeasurementUnit extends DataView {
+    getDefaults() {
+        return {
+            state: models.measurement.default,
+            prop: 'db:measurement',
+        };
+    }
+    formatUnit(measurement = models.measurement.default) {
+        if(measurement === 'imperial') {
+            return `lbs`;
+        } else {
+            return `kg`;
+        }
+    }
+    transform(state) {
+        return this.formatUnit(state);
+    }
+}
+
+customElements.define('measurement-unit', MeasurementUnit);
+
+class MeasurementValue extends DataView {
+    getDefaults() {
+        return {
+            prop: 'db:measurement',
+        };
+    }
+}
+
+customElements.define('measurement-value', MeasurementValue);
+
+
 
 
 class AutoStartCounter extends HTMLElement {
@@ -1291,22 +1616,21 @@ class NavigationStack extends HTMLElement {
 
         this.tabs = {
             settings: {
-                $view: document.querySelector(`#view--settings`),
-                $link: document.querySelector(`#link--settings`),
-                children: {
-                    settings: {
-                        $view: document.querySelector(`#view--settings-settings`),
-                        $link: document.querySelector(`#link--settings-settings`),
-                    },
-                    profile: {
-                        $view: document.querySelector(`#view--settings-profile`),
-                        $link: document.querySelector(`#link--settings-profile`),
-                    }
-                }
             },
             home: {
                 $view: document.querySelector(`#view--home`),
                 $link: document.querySelector(`#link--home`),
+
+                children: {
+                    devicesBluetooth: {
+                        $view: document.querySelector(`#view--devices--bluetooth`),
+                        $link: document.querySelector(`#link--devices--bluetooth`),
+                    },
+                    devicesANT: {
+                        $view: document.querySelector(`#view--devices--ant`),
+                        $link: document.querySelector(`#link--devices--ant`),
+                    }
+                }
             },
             workouts: {
                 $view: document.querySelector(`#view--workouts`),
@@ -1334,7 +1658,7 @@ class NavigationStack extends HTMLElement {
         this.abortController.abort();
     }
     onAction(action) {
-        console.log(action);
+        console.log(`:navigation-stack ${action}`);
 
         if(action === 'settings') {
             this.switch('settings', this.tabs);
@@ -1349,13 +1673,13 @@ class NavigationStack extends HTMLElement {
             return;
         }
 
-        if(action === 'settings:settings') {
-            this.switch('settings', this.tabs.settings.children);
+
+        if(action === 'home:devices:bluetooth') {
+            this.switch('devicesBluetooth', this.tabs.home.children);
             return;
         }
-        if(action === 'settings:profile') {
-            this.switch('profile', this.tabs.settings.children);
-            models.api.auth.loadTurnstile();
+        if(action === 'home:devices:ant') {
+            this.switch('devicesANT', this.tabs.home.children);
             return;
         }
 
@@ -1433,6 +1757,7 @@ class ViewAction extends HTMLElement {
 customElements.define('view-action', ViewAction);
 
 
+
 class BatteryLevel extends HTMLElement {
     constructor() {
         super();
@@ -1494,6 +1819,48 @@ class NavigationAction extends ViewAction {
 customElements.define('navigation-action', NavigationAction);
 
 
+class UserProfile extends HTMLElement {
+    constructor() {
+        super();
+    }
+    connectedCallback() {
+        const self = this;
+        this.abortController = new AbortController();
+        this.signal = { signal: self.abortController.signal };
+        this.account = {indentifier: ''};
+
+        // sections
+        this.$profileSectionGuest = self.querySelector('#profile--guest');
+        this.$profileSectionUser = self.querySelector('#profile--user');
+
+        xf.sub('action:oauth', self.onAction.bind(this), this.signal);
+        xf.sub('db:account', self.onAccount.bind(this), this.signal);
+    }
+    disconnectedCallback() {
+        this.abortController.abort();
+    }
+    onAccount(value) {
+        this.account = value;
+        this.render();
+    }
+    onAction(action) {
+        const self = this;
+        console.log(`:user-profile ${action}`);
+    }
+    render() {
+        if(empty(this.account.identifier)) {
+            this.$profileSectionUser.classList.add('hidden');
+            this.$profileSectionGuest.classList.remove('hidden');
+        } else {
+            this.$profileSectionGuest.classList.add('hidden');
+            this.$profileSectionUser.classList.remove('hidden');
+        }
+    }
+}
+
+customElements.define('user-profile', UserProfile);
+
+
 class OAuth extends HTMLElement {
     constructor() {
         super();
@@ -1502,50 +1869,104 @@ class OAuth extends HTMLElement {
         const self = this;
         this.abortController = new AbortController();
         this.signal = { signal: self.abortController.signal };
-        this.services = {strava: false, intervals: false, trainingPeaks: false};
 
-        this.$stravaButton = self.querySelector('#strava--connect--button');
-        this.$intervalsButton = self.querySelector('#intervals--connect--button');
-        this.$tpButton = self.querySelector('#tp--connect--button');
+        this.account = {indentifier: ''};
+        this.connections =  {
+            strava: {connected: false},
+            intervals: {connected: false},
+            trainingPeaks: {connected: false}
+        };
+
+        // sections
+        this.$intervalsSectionGuest = self.querySelector('#connection--intervals--guest');
+        this.$intervalsSectionUserDisconnected = self.querySelector('#connection--intervals--user--disconnected');
+        this.$intervalsSectionUserConnected = self.querySelector('#connection--intervals--user--connected');
+
+        this.$stravaSectionGuest = self.querySelector('#connection--strava--guest');
+        this.$stravaSectionUserDisconnected = self.querySelector('#connection--strava--user--disconnected');
+        this.$stravaSectionUserConnected = self.querySelector('#connection--strava--user--connected');
+
+        // this.$trainingPeaksSectionGuest = self.querySelector('#connection--training-peaks--guest');
+        // this.$trainingPeaksSectionUserDisconnected = self.querySelector('#connection--training-peaks--user--disconnected');
+        // this.$trainingPeaksSectionUserConnected = self.querySelector('#connection--training-peaks--user--connected');
 
         xf.sub('action:oauth', self.onAction.bind(this), this.signal);
-        xf.sub('db:services', self.onServices.bind(this), this.signal);
+        xf.sub('db:connections', self.onConnections.bind(this), this.signal);
+        xf.sub('db:account', self.onAccount.bind(this), this.signal);
     }
     disconnectedCallback() {
         this.abortController.abort();
     }
-    onServices(value) {
-        this.services = value;
-        this.render(this.services);
+    onConnections(value) {
+        this.connections = value;
+        this.render();
+    }
+    onAccount(value) {
+        this.account = value;
+        this.render();
     }
     onAction(action) {
         const self = this;
-        console.log(action);
 
-        let service = action.split(':')[1];
+        let connection = action.split(':')[1];
 
-        if(service === 'strava' ||
-           service === 'intervals' ||
-           service === 'trainingPeaks') {
+        if(connection === 'strava' ||
+           connection === 'intervals' ||
+           connection === 'trainingPeaks') {
 
-            console.log(this.services[service]);
-            if(this.services[service]) {
-                models.api[service].disconnect();
+            if(this.connections[connection]) {
+                models.api[connection].disconnect();
             } else {
-                models.api[service].connect();
+                models.api[connection].connect();
             }
             return;
         }
     }
-    render(services) {
-        if(exists(this.$stravaButton)) {
-            this.$stravaButton.textContent = services.strava ? 'Disconnect' : 'Connect';
-        }
-        if(exists(this.$intervalsButton)) {
-            this.$intervalsButton.textContent = services.intervals ? 'Disconnect' : 'Connect';
-        }
-        if(exists(this.$tpButton)) {
-            this.$tpButton.textContent = services.trainingPeaks ? 'Disconnect' : 'Connect';
+    render() {
+        if(empty(this.account.identifier)) {
+            this.$intervalsSectionUserDisconnected.classList.add('hidden');
+            this.$intervalsSectionUserConnected.classList.add('hidden');
+
+            this.$stravaSectionUserDisconnected.classList.add('hidden');
+            this.$stravaSectionUserConnected.classList.add('hidden');
+
+            // this.$trainingPeaksSectionUserDisconnected.classList.add('hidden');
+            // this.$trainingPeaksSectionUserConnected.classList.add('hidden');
+
+            this.$intervalsSectionGuest.classList.remove('hidden');
+            this.$stravaSectionGuest.classList.remove('hidden');
+            // this.$trainingPeaksSectionGuest.classList.remove('hidden');
+        } else {
+            this.$intervalsSectionGuest.classList.add('hidden');
+            this.$stravaSectionGuest.classList.add('hidden');
+            // this.$trainingPeaksSectionGuest.classList.add('hidden');
+
+            // if(this.connections.intervals.connected) {
+            if(this.connections.intervals) {
+                this.$intervalsSectionUserDisconnected.classList.add('hidden');
+                this.$intervalsSectionUserConnected.classList.remove('hidden');
+            } else {
+                this.$intervalsSectionUserConnected.classList.add('hidden');
+                this.$intervalsSectionUserDisconnected.classList.remove('hidden');
+            }
+
+            // if(this.connections.strava.connected) {
+            if(this.connections.strava) {
+                this.$stravaSectionUserDisconnected.classList.add('hidden');
+                this.$stravaSectionUserConnected.classList.remove('hidden');
+            } else {
+                this.$stravaSectionUserConnected.classList.add('hidden');
+                this.$stravaSectionUserDisconnected.classList.remove('hidden');
+            }
+
+            // if(this.connections.trainingPeaks.connected) {
+            if(this.connections.trainingPeaks) {
+                // this.$trainingPeaksSectionUserDisconnected.classList.add('hidden');
+                // this.$trainingPeaksSectionUserConnected.classList.remove('hidden');
+            } else {
+                // this.$trainingPeaksSectionUserConnected.classList.add('hidden');
+                // this.$trainingPeaksSectionUserDisconnected.classList.remove('hidden');
+            }
         }
     }
 }
@@ -1553,6 +1974,31 @@ class OAuth extends HTMLElement {
 customElements.define('o-auth', OAuth);
 
 
+class SwitchToggle extends DataView {
+    constructor() {
+        super();
+    }
+    subs() {
+        // No prop means the card owns the click and the saved choice.
+        // A store subscription here would write one shared field and can post an OAuth feature.
+        if(!this.prop) return;
+        xf.sub(`db:${this.prop}`, this.onUpdate.bind(this), this.signal);
+        this.addEventListener('pointerup', this.onPointerup.bind(this), this.signal);
+    }
+    onPointerup(e) {
+        xf.dispatch(`${this.prop}`, !this.state);
+    }
+    render() {
+        if(this.state === true) {
+            this.classList.add('active');
+        }
+        if(this.state === false) {
+            this.classList.remove('active');
+        }
+    }
+}
+
+customElements.define('switch-toggle', SwitchToggle);
 
 
 class ModalError extends HTMLElement {
@@ -1592,46 +2038,90 @@ class ModalError extends HTMLElement {
 customElements.define('modal-error', ModalError);
 
 
-class MeasurementUnit extends DataView {
-    getDefaults() {
-        return {
-            state: models.measurement.default,
-            prop: 'db:measurement',
-        };
+class DialogSheet extends HTMLElement {
+    constructor() {
+        super();
     }
-    formatUnit(measurement = models.measurement.default) {
-        if(measurement === 'imperial') {
-            return `lbs`;
-        } else {
-            return `kg`;
+    connectedCallback() {
+        const self = this;
+        this.abortController = new AbortController();
+        this.signal = { signal: self.abortController.signal };
+
+        const buttonsAttribute = this.getAttribute('buttons');
+        if(!exists(buttonsAttribute)) {
+            console.error(`:DialogSheet needs buttons attribute defined`);
         }
+
+        this.$openButtons = document.querySelectorAll(`.${buttonsAttribute}`);
+
+        this.$dialog = this.querySelector('dialog');
+        this.$cancelButton = this.querySelector('.cancel--button');
+        this.$doneButton = this.querySelector('.done--button');
+        this.$grabber = this.querySelector('.grabber');
+
+        if(exists(this.$openButtons) && !empty(this.$openButtons)) {
+            this.$openButtons.forEach(function($button) {
+                $button.addEventListener('pointerup', self.onOpen.bind(self), self.signal);
+            });
+        }
+
+        if(exists(this.$cancelButton)) {
+            this.$cancelButton.addEventListener('pointerup', this.onClose.bind(this), this.signal);
+        }
+        if(exists(this.$doneButton)) {
+            this.$doneButton.addEventListener('pointerup', this.onClose.bind(this), this.signal);
+        }
+
+        // Swipe down to Dismiss
+        // let startY = 0;
+        // let currentY = 0;
+        // let isDragging = false;
+
+        // this.$grabber.addEventListener('pointerdown', (e) => {
+        //     isDragging = true;
+        //     startY = e.clientY;
+        //     self.$dialog.style.transition = 'none';
+        //     self.$dialog.setPointerCapture(e.pointerId);
+        // });
+
+        // this.$grabber.addEventListener('pointermove', (e) => {
+        //     if (!isDragging) return;
+        //     // Only allow dragging downward
+        //     currentY = Math.max(0, e.clientY - startY);
+        //     self.$dialog.style.transform = `translateY(${currentY}px)`;
+        // });
+
+        // self.$grabber.addEventListener('pointerup', () => {
+        //     if (!isDragging) return;
+        //     isDragging = false;
+        //     self.$dialog.style.transform = '';
+
+        //     if (currentY > 120) {
+        //         self.$dialog.close();
+        //     }
+        //     currentY = 0;
+        // });
     }
-    transform(state) {
-        return this.formatUnit(state);
+    disconnectedCallback() {
+        this.abortController.abort();
+    }
+    onOpen(msg) {
+        this.$dialog.showModal();
+    }
+    onClose(result) {
+        this.$dialog.close();
+    }
+    render() {
     }
 }
 
-customElements.define('measurement-unit', MeasurementUnit);
+customElements.define('dialog-sheet', DialogSheet);
 
-class ThemeValue extends DataView {
-    getDefaults() {
-        return {
-            prop: 'db:theme',
-        };
-    }
+
+class DialogSheetButton extends HTMLElement {
 }
 
-customElements.define('theme-value', ThemeValue);
-
-class MeasurementValue extends DataView {
-    getDefaults() {
-        return {
-            prop: 'db:measurement',
-        };
-    }
-}
-
-customElements.define('measurement-value', MeasurementValue);
+customElements.define('dialog-sheet-button', DialogSheetButton);
 
 
 class VirtualStateSource extends DataView {
@@ -1670,61 +2160,15 @@ class VirtualStateSource extends DataView {
 customElements.define('virtual-state-source', VirtualStateSource);
 
 
-class AutoPause extends DataView {
-    postInit() {
-        this.effect  = 'sources';
-        this.key     = 'autoPause';
-        this.state   = { autoPause: false };
-        this.values  = {on: {autoPause: true}, off: {autoPause: false}};
-    }
-    getDefaults() {
-        return {
-            prop: 'db:sources',
-            effect: 'sources'
-        };
-    }
-    subs() {
-        xf.sub(`${this.prop}`, this.onUpdate.bind(this), this.signal);
-        this.addEventListener('pointerup', this.onEffect.bind(this), this.signal);
-    }
-    onUpdate(value) {
-        this.state = value[this.key];
-        this.render();
-    }
-    onEffect() {
-        if(equals(this.state, true)) {
-            xf.dispatch(`${this.effect}`, this.values.off);
-        } else {
-            xf.dispatch(`${this.effect}`, this.values.on);
-        }
-    }
-    render() {
-        this.textContent = this.state ? 'On' : 'Off';
-    }
-}
-
-customElements.define('auto-pause', AutoPause);
-
-class AutoStart extends AutoPause {
-    postInit() {
-        this.effect  = 'sources';
-        this.key     = 'autoStart';
-        this.state   = { autoStart: true };
-        this.values  = {on: {autoStart: true}, off: {autoStart: false}};
-    }
-}
-
-customElements.define('auto-start', AutoStart);
-
 class Theme extends DataView {
     postInit() {
-        this.effect  = 'sources';
-        this.state   = { theme: 'DARK' };
+        this.effect = 'ui:theme-set';
+        this.state = 'dark';
     }
     getDefaults() {
         return {
-            prop: 'db:sources',
-            effect: 'sources'
+            prop: 'db:theme',
+            effect: 'ui:theme-set'
         };
     }
     subs() {
@@ -1732,21 +2176,14 @@ class Theme extends DataView {
         this.addEventListener('pointerup', this.onEffect.bind(this), this.signal);
     }
     onUpdate(value) {
-        this.state = value.theme;
+        this.state = equals(value, 'light') ? 'light' : 'dark';
         this.render();
     }
     onEffect() {
-        if(equals(this.state, 'DARK')) {
-            xf.dispatch(`${this.effect}`, {theme: 'WHITE'});
-        }else if (equals(this.state, 'WHITE')) {
-            xf.dispatch(`${this.effect}`, {theme: 'AUTO'});
-        } else {
-            xf.dispatch(`${this.effect}`, {theme: 'DARK'});
-        }
+        xf.dispatch(`${this.effect}`);
     }
     render() {
-        this.textContent = equals(this.state, 'DARK') ? 'DARK' : equals(this.state, 'WHITE') ? 'WHITE' : 'AUTO';
-        document.body.className =  equals(this.state, 'DARK') ? 'dark-theme' : equals(this.state, 'WHITE') ? 'white-theme' : 'auto-theme';
+        this.textContent = equals(this.state, 'light') ? 'WHITE' : 'DARK';
     }
 }
 
@@ -1760,7 +2197,7 @@ class DockModeDefault extends DataView {
     getDefaults() {
         return {
             prop: 'db:dockMode',
-            effect: 'dockMode'
+            effect: 'ui:dockMode-set'
         };
     }
     subs() {
@@ -1772,11 +2209,7 @@ class DockModeDefault extends DataView {
         this.render();
     }
     onEffect() {
-        if(equals(this.state, true)) {
-            xf.dispatch(`${this.effect}`, false);
-        } else {
-            xf.dispatch(`${this.effect}`, true);
-        }
+        xf.dispatch(`${this.effect}`);
     }
     render() {
         this.textContent = equals(this.state, true) ? 'ON' : 'OFF';
@@ -1797,46 +2230,59 @@ class DockModeBtn extends DataView {
 customElements.define('dock-mode-btn', DockModeBtn);
 
 
-class SoundControl extends DataView {
+class VolumeControl extends DataView {
     postInit() {
-        this.volume = 100;
-        this.selectors = {
-            mute:    '#sound--mute',
-            down:    '#sound--down',
-            up:      '#sound--up',
-            volume:  '#sound--volume',
-        };
+        this.effect = 'ui:volume-set';
+        this.dragging = false;
     }
     getDefaults() {
-        return { prop: 'db:volume', };
+        return {
+            prop: 'db:volume',
+            effect: 'ui:volume-set',
+        };
     }
     config() {
-        this.$mute   = this.querySelector(this.selectors.mute);
-        this.$down   = this.querySelector(this.selectors.down);
-        this.$up     = this.querySelector(this.selectors.up);
-        this.$volume = this.querySelector(this.selectors.volume);
+        this.$level = this.querySelector('.level');
     }
     subs() {
-        this.$mute.addEventListener(`pointerup`, this.onMute.bind(this), this.signal);
-        this.$down.addEventListener(`pointerup`, this.onDown.bind(this), this.signal);
-        this.$up.addEventListener(`pointerup`, this.onUp.bind(this), this.signal);
         xf.sub(`${this.prop}`, this.onUpdate.bind(this), this.signal);
+        this.addEventListener('pointerdown', this.onPointerDown.bind(this), this.signal);
+        this.addEventListener('pointermove', this.onPointerMove.bind(this), this.signal);
+        this.addEventListener('pointerup', this.onPointerUp.bind(this), this.signal);
+        this.addEventListener('pointercancel', this.onPointerUp.bind(this), this.signal);
     }
-    onMute() {
-        xf.dispatch(`ui:volume-mute`);
+    onPointerDown(e) {
+        if(equals(e.pointerType, 'mouse') && !equals(e.button, 0)) return;
+        this.dragging = true;
+        if(e.isTrusted) this.setPointerCapture(e.pointerId);
+        this.setFromPointer(e);
     }
-    onDown() {
-        xf.dispatch(`ui:volume-down`);
+    onPointerMove(e) {
+        if(!this.dragging) return;
+        this.setFromPointer(e);
     }
-    onUp() {
-        xf.dispatch(`ui:volume-up`);
+    onPointerUp() {
+        this.dragging = false;
+    }
+    setFromPointer(e) {
+        const rect = this.getBoundingClientRect();
+        if(!(rect.width > 0)) return;
+        const ratio = (e.clientX - rect.left) / rect.width;
+        const next = clamp(0, 100, Math.round(ratio * 100));
+        if(equals(next, this.state)) return;
+        xf.dispatch(`${this.effect}`, next);
     }
     render() {
-        this.$volume.textContent = `${this.state}%`;
+        this.$level.style.width = `${this.state}%`;
+        if(models.volume.isMuted(this.state)) {
+            this.classList.add('is-muted');
+        } else {
+            this.classList.remove('is-muted');
+        }
     }
 }
 
-customElements.define('sound-control', SoundControl);
+customElements.define('volume-control', VolumeControl);
 
 
 class CompatibilityCheck extends HTMLElement {
@@ -1878,7 +2324,7 @@ class CompatibilityCheck extends HTMLElement {
 
 customElements.define('compatibility-check', CompatibilityCheck);
 
-class AccountBadge extends HTMLElement {
+class AccountIdentifier extends HTMLElement {
     constructor() {
         super();
     }
@@ -1886,8 +2332,8 @@ class AccountBadge extends HTMLElement {
         this.abortController = new AbortController();
         this.signal = { signal: this.abortController.signal };
 
-        this.$image = this.querySelector('#account--badge');
-        this.$identifier = this.querySelector('#account--identifier');
+        // this.$image = this.querySelector('#account--badge');
+        // this.$identifier = this.querySelector('.account--identifier');
 
         xf.sub('db:account', this.onAccount.bind(this), this.signal);
     }
@@ -1902,12 +2348,13 @@ class AccountBadge extends HTMLElement {
         const text = String(identifier).trim();
         const letter = equals(text, '') ? '' : text.slice(0, 1);
 
-        this.$identifier.textContent = text;
-        this.$image.textContent = letter;
+        this.textContent = text;
+        // this.$identifier.textContent = text;
+        // this.$image.textContent = letter;
     }
 }
 
-customElements.define('account-badge', AccountBadge);
+customElements.define('account-identifier', AccountIdentifier);
 
 export {
     DataView,
@@ -1929,7 +2376,6 @@ export {
     PowerAvg,
     PowerValue,
     MeasurementUnit,
-    ThemeValue,
     MeasurementValue,
 
     SlopeTarget,
@@ -1948,5 +2394,5 @@ export {
     ViewAction,
     BatteryLevel,
 
-    AccountBadge,
+    AccountIdentifier,
 }

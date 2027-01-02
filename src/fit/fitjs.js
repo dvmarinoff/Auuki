@@ -158,9 +158,34 @@ function FITjsParser() {
         return records;
     }
 
+    // Message -> Bool
+    function isDataMessageForRecord(message) {
+        return equals(message.name, 'record') &&
+               equals(message.type, 'data') &&
+               message.fields.time === undefined; // filter hrv messsages
+    }
+
+    // Message -> Bool
+    function isDataMessageForSession(message) {
+        return equals(message.name, 'session') &&
+               equals(message.type, 'data');
+    }
+
+    // [FITjs] -> [Record]
+    function recordsFrom(fitJS = []) {
+        return fitJS.filter(isDataMessageForRecord);
+    }
+
+    function sessionsFrom(fitJS = []) {
+        return fitJS.filter(isDataMessageForSession);
+    }
+
     return Object.freeze({
         encode,
         decode,
+
+        recordsFrom,
+        sessionsFrom,
     });
 }
 

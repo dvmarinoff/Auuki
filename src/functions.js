@@ -48,6 +48,10 @@ function isNumber(x) {
     return equals(typeof x, 'number');
 }
 
+function isFinite(value) {
+    return isNumber(value) && Number.isFinite(value);
+}
+
 function isAtomic(x) {
     return isNumber(x) || isString(x);
 }
@@ -537,6 +541,10 @@ function toBool(value) {
     return !!(value);
 };
 
+function parseBool(value) {
+    return value === 'true';
+}
+
 function toFixed(x, points = 2, fallback = 0) {
     if(!isNumber(x)) return fallback;
     const precision = 10**points;
@@ -730,6 +738,7 @@ export {
     isString,
     isCollection,
     isNumber,
+    isFinite,
     isAtomic,
     validate,
 
@@ -775,6 +784,7 @@ export {
     toNumber,
     toFixed,
     toBool,
+    parseBool,
     dataviewToArray,
     dataviewToString,
     arrayBufferToArray,

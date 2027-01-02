@@ -64,27 +64,27 @@ class Watch extends HTMLElement {
     renderStarted(dom) {
         dom.start.style.display  = 'none';
         dom.save.style.display   = 'none';
-        dom.pause.style.display  = 'inline-block';
-        dom.lap.style.display    = 'inline-block';
-        dom.back.style.display   = 'inline-block';
+        dom.pause.style.display  = 'flex';
+        dom.lap.style.display    = 'flex';
+        dom.back.style.display   = 'flex';
         dom.stop.style.display   = 'none';
-        // dom.stop.style.display  = 'inline-block';
+        // dom.stop.style.display  = 'flex';
     };
     renderPaused(dom) {
         dom.pause.style.display    = 'none';
         // dom.back.style.display = 'none';
         dom.lap.style.display      = 'none';
-        dom.start.style.display    = 'inline-block';
-        dom.stop.style.display     = 'inline-block';
+        dom.start.style.display    = 'flex';
+        dom.stop.style.display     = 'flex';
     };
     renderStopped(dom) {
         dom.pause.style.display  = 'none';
         dom.lap.style.display    = 'none';
         dom.back.style.display   = 'none';
         dom.stop.style.display   = 'none';
-        dom.save.style.display   = 'inline-block';
-        // dom.workout.style.display = 'inline-block';
-        dom.start.style.display  = 'inline-block';
+        dom.save.style.display   = 'flex';
+        // dom.workout.style.display = 'flex';
+        dom.start.style.display  = 'flex';
     };
     renderWorkoutStarted(dom) {
         // dom.workout.style.display = 'none';

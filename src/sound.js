@@ -1,4 +1,5 @@
 import { equals, exists, xf } from './functions.js';
+import { models } from './models/models.js';
 
 const notes = [
     {}, // 0
@@ -16,7 +17,7 @@ const notes = [
 
 function Sound(args) {
     let vibrate = false;
-    let volume  = args.volume ?? 0;
+    let volume  = models.volume.audible(args.volume ?? 0);
     let audioContext;
     let oscillator;
     let abortController;
@@ -26,7 +27,7 @@ function Sound(args) {
         let signal = { signal: abortController.signal };
 
         xf.sub(`db:volume`, x => {
-            volume = x;
+            volume = models.volume.audible(x);
         }, signal);
 
         xf.sub('watch:started', _ => {

@@ -1,6 +1,7 @@
 import { xf, exists, existance, empty, equals, mavg, avg, max,
          first, second, last, clamp, toFixed, isArray,
-         isString, isObject } from '../functions.js';
+         isString, isObject, parseBool } from '../functions.js';
+import { appColors, OAuthService } from './enums.js';
 
 import { inRange, dateToDashString, getStartEndOfWeek, isoDate, isToday, timeDiff, pad } from '../utils.js';
 
@@ -12,6 +13,8 @@ import API from './api.js';
 import { workouts as workoutsFile }  from '../workouts/workouts.js';
 import { zwo } from '../workouts/zwo.js';
 import { fileHandler } from '../file.js';
+import { cardFromMessages, renderWorkoutCardJpeg, workoutSnapshot } from '../activity/workout-card.js';
+import { ActivityStats } from './stats.js';
 import { Model as Cycling } from '../physics.js';
 import { fit } from '../fit/fit.js';
 
@@ -169,7 +172,36 @@ class Sources extends Model {
         self.storage = new args.storage(storageModel);
     }
     defaultSet(target, source) {
-        return Object.assign(target, source);
+        const next = Object.assign(target, source);
+        // These settings have their own localStorage items. A leftover copy must not stay here.
+        this.dropOwnFlags(next);
+        return next;
+    }
+    restore() {
+        const self = this;
+        const value = self.parser(self.storage.restore());
+        if(exists(value) && isObject(value)) {
+            self.adoptOwnFlag(value, 'autoStart', autoStart);
+            self.adoptOwnFlag(value, 'autoPause', autoPause);
+            if(self.dropOwnFlags(value)) self.backup(value);
+        }
+        return value;
+    }
+    adoptOwnFlag(bag, key, model) {
+        if(!exists(bag[key])) return;
+        if(!equals(bag[key], true) && !equals(bag[key], false)) return;
+        // The new key wins once it exists. Copy only while it is still empty.
+        if(exists(window.localStorage.getItem(key))) return;
+        model.backup(model.set(bag[key]));
+    }
+    dropOwnFlags(bag) {
+        const hadOwnFlag = exists(bag.theme)
+            || exists(bag.autoStart)
+            || exists(bag.autoPause);
+        delete bag.theme;
+        delete bag.autoStart;
+        delete bag.autoPause;
+        return hadOwnFlag;
     }
     isSource(path, value) {
         const self = this;
@@ -193,9 +225,6 @@ class Sources extends Model {
 
             // settings
             virtualState: 'power',
-            autoPause:    true,
-            autoStart:    true,
-            theme:        'DARK',
 
             // data tile settings
             // ['power1s', 'power3s']
@@ -256,9 +285,18 @@ class Volume extends Target {
         self.min = existance(args.min, 0);
         self.max = existance(args.max, 100);
         self.step = existance(args.max, 10);
+        self.muteBelow = 2;
         self.storage = new args.storage(storageModel);
     }
-    defaultValue() { return 0; }
+    defaultValue() { return 50; }
+    isMuted(value) {
+        return value < this.muteBelow;
+    }
+    audible(value) {
+        const self = this;
+        if(self.isMuted(value)) return self.min;
+        return value;
+    }
     mute() {
         const self = this;
         return self.set(self.min);
@@ -321,6 +359,8 @@ class Page extends Model {
     defaultIsValid(value) { return this.values.includes(value); }
 }
 
+// TODO: keep the state here, but remove the zone calculations,
+// and use the TrainingZones model for them
 class FTP extends Model {
     postInit(args = {}) {
         const self = this;
@@ -394,14 +434,14 @@ class FTP extends Model {
         return {name, index};
     }
     zoneToColor(zone) {
-        if(equals(zone, 'one'))   return '#636468';
-        if(equals(zone, 'two'))   return '#328AFF';
-        if(equals(zone, 'thee'))  return '#44A5AB';
-        if(equals(zone, 'four'))  return '#57C057';
-        if(equals(zone, 'five'))  return '#F8C73A';
-        if(equals(zone, 'six'))   return '#FF663A';
-        if(equals(zone, 'seven')) return '#FE340B';
-        return '#636468';
+        if(equals(zone, 'one'))   return appColors.get('zone-gray');
+        if(equals(zone, 'two'))   return appColors.get('zone-blue');
+        if(equals(zone, 'thee'))  return appColors.get('zone-teal');
+        if(equals(zone, 'four'))  return appColors.get('zone-green');
+        if(equals(zone, 'five'))  return appColors.get('zone-yellow');
+        if(equals(zone, 'six'))   return appColors.get('zone-orange');
+        if(equals(zone, 'seven')) return appColors.get('zone-red');
+        return appColors.get('zone-gray');
     }
     percentageToZone(value) {
         const self = this;
@@ -422,6 +462,190 @@ class FTP extends Model {
             return zones[6];
         }
         return zones[0];
+    }
+}
+
+class HeartRateMax extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: parseInt,
+        };
+        self.state       = self.default;
+        self.min         = args.min ?? 100;
+        self.max         = args.max ?? 220;
+        self.storage     = args.storage(storageModel);
+    }
+    defaultValue() { return 190; }
+    defaultIsValid(value) {
+        const self = this;
+        return Number.isInteger(value) && inRange(self.min, self.max, value);
+    }
+}
+
+class HeartRateThreshold extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: parseInt,
+        };
+        self.state       = self.default;
+        self.min         = args.min ?? 100;
+        self.max         = args.max ?? 200;
+        self.storage     = args.storage(storageModel);
+    }
+    defaultValue() { return 170; }
+    defaultIsValid(value) {
+        const self = this;
+        return Number.isInteger(value) && inRange(self.min, self.max, value);
+    }
+}
+
+class HeartRateResting extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: parseInt,
+        };
+        self.state       = self.default;
+        self.min         = args.min ?? 29;
+        self.max         = args.max ?? 100;
+        self.storage     = args.storage(storageModel);
+    }
+    defaultValue() { return 50; }
+    defaultIsValid(value) {
+        const self = this;
+        return Number.isInteger(value) && inRange(self.min, self.max, value);
+    }
+}
+
+class TrainingZones {
+    #heartRateMaxModel = {}
+    #heartRateMax = 0;
+
+    #ftpModel = {};
+    #ftp = 0;
+
+    #abortController = new AbortController();
+    #signal = { signal: this.#abortController.signal };
+
+    get heartRateMax() {
+        return this.#heartRateMax;
+    }
+
+    get ftp() {
+        return this.#ftp;
+    }
+
+    constructor(args = {}) {
+        const self = this;
+        self.#heartRateMaxModel = args.heartRateMaxModel;
+        self.#heartRateMax = self.#heartRateMaxModel.defaultValue();
+
+        self.#ftpModel = args.ftpModel;
+        self.#ftp = self.#ftpModel.defaultValue();
+
+        // Same cuts as models.ftp.powerToZone. 1 means FTP.
+        this.powerCuts = [0.54, 0.75, 0.87, 0.94, 1.05, 1.20];
+        this.powerZones = [
+            { index: 0, name: 'one',   color: appColors.map.get('zone-gray') },
+            { index: 1, name: 'two',   color: appColors.map.get('zone-blue') },
+            { index: 2, name: 'three', color: appColors.map.get('zone-teal') },
+            { index: 3, name: 'four',  color: appColors.map.get('zone-green') },
+            { index: 4, name: 'five',  color: appColors.map.get('zone-yellow') },
+            { index: 5, name: 'six',   color: appColors.map.get('zone-orange') },
+            { index: 6, name: 'seven', color: appColors.map.get('zone-red') },
+        ];
+
+        // Based on max heart rate
+        this.heartRateCuts = [0.50, 0.60, 0.70, 0.80, 0.90];
+        this.heartRateZones = [
+            // Zone zero does not have a color (as per Polar Heart Rate Zone System)
+            { index: 0, name: 'zero',  color: undefined },
+            { index: 1, name: 'one',   color: appColors.map.get('zone-gray') },
+            { index: 2, name: 'two',   color: appColors.map.get('zone-blue') },
+            { index: 3, name: 'three', color: appColors.map.get('zone-green') },
+            { index: 4, name: 'four',  color: appColors.map.get('zone-yellow') },
+            { index: 5, name: 'five',  color: appColors.map.get('zone-red') },
+        ];
+
+        this.smo2Cuts = [30, 70];
+        this.smo2Zones = [
+            { index: 0, name: 'one',   color: appColors.map.get('zone-red') },
+            { index: 1, name: 'two',   color: appColors.map.get('zone-green') },
+            { index: 2, name: 'three', color: appColors.map.get('zone-blue') },
+        ];
+
+        this.metabolicPivotCuts = [0.67];
+        this.metabolicPivotZones = [
+            { index: 0, name: 'fat',   color: appColors.map.get('zone-yellow') },
+            { index: 1, name: 'carb',   color: appColors.map.get('zone-red') },
+        ];
+
+        self.start();
+    }
+
+    zoneToUpperBound() {
+    }
+
+    start() {
+        const self = this;
+        xf.sub('db:ftp', (ftp) => {
+            self.#ftp = ftp;
+        }, self.#signal);
+
+        xf.sub('db:heartRateMax', (heartRateMax) => {
+            self.#heartRateMax = heartRateMax;
+        }, self.#signal);
+    }
+
+    stop() {
+        const self = this;
+        self.#abortController.abort();
+    }
+
+    // you can pass FTP from a FIT file activity or use the current one from the app
+    // which is set as default.
+    powerToZone(power, ftp = this.#ftp) {
+        const self = this;
+        const base = ftp;
+        for(let i = 0; i < self.powerCuts.length; i++) {
+            if(power < (base * self.powerCuts[i])) return self.powerZones[i];
+        }
+        return last(self.powerZones);
+    }
+
+    heartRateToZone(heartRate, heartRateMax) {
+        const self = this;
+        const base = heartRateMax ?? self.#heartRateMax;
+        const ratio = heartRate / base;
+        for(let i = 0; i < self.heartRateCuts.length; i++) {
+            if(ratio < self.heartRateCuts[i]) return self.heartRateZones[i];
+        }
+        return last(self.heartRateZones);
+    }
+
+    heartRateToMetabolicZone(heartRate, heartRateMax) {
+        const self = this;
+        const base = heartRateMax ?? self.#heartRateMax;
+        const ratio = heartRate / base;
+        for(let i = 0; i < self.heartRateCuts.length; i++) {
+            if(ratio < self.metabolicPivotCuts[i]) return self.metabolicPivotZones[i];
+        }
+        return last(self.metabolicPivotZones);
+    }
+
+    smo2ToZone(value) {
+        const self = this;
+        if(value < self.smo2Cuts[0]) return self.smo2Zones[0];
+        if(value < self.smo2Cuts[1]) return self.smo2Zones[1];
+        return last(self.smo2Zones);
     }
 }
 
@@ -456,12 +680,58 @@ class Theme extends Model {
     }
     defaultValue() { return 'dark'; }
     defaultIsValid(value) { return this.values.includes(value); }
-    switch(theme) {
+    switch(value) {
         const self = this;
-        if(equals(theme, first(self.values))) return second(self.values);
-        if(equals(theme, second(self.values))) return first(self.values);
-        self.onInvalid(theme);
+        if(equals(value, first(self.values))) return second(self.values);
+        if(equals(value, second(self.values))) return first(self.values);
+        self.onInvalid(value);
         return self.default;
+    }
+    apply(value) {
+        const body = document.body;
+        if(!exists(body)) return;
+        body.classList.remove('dark-theme', 'white-theme');
+        if(equals(value, 'light')) {
+            body.classList.add('white-theme');
+            return;
+        }
+        body.classList.add('dark-theme');
+    }
+}
+
+class AutoStart extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: parseBool,
+        };
+        self.storage = new args.storage(storageModel);
+        self.values = [true, false];
+    }
+    defaultValue() { return true; }
+    defaultIsValid(value) { return this.values.includes(value); }
+    toggle(value) {
+        return !value;
+    }
+}
+
+class AutoPause extends Model {
+    postInit(args = {}) {
+        const self = this;
+        const storageModel = {
+            key: self.prop,
+            fallback: self.defaultValue(),
+            parse: parseBool,
+        };
+        self.storage = new args.storage(storageModel);
+        self.values = [true, false];
+    }
+    defaultValue() { return true; }
+    defaultIsValid(value) { return this.values.includes(value); }
+    toggle(value) {
+        return !value;
     }
 }
 
@@ -474,7 +744,7 @@ class DockMode extends Model {
             parse: (x) => x === 'true',
         };
         self.storage = new args.storage(storageModel);
-        self.values = [true, false];
+        self.values = [false, true];
     }
     defaultValue() { return false; }
     switch(state) {
@@ -520,11 +790,11 @@ class Measurement extends Model {
     }
     defaultValue() { return 'metric'; }
     defaultIsValid(value) { return this.values.includes(value); }
-    switch(theme) {
+    switch(system) {
         const self = this;
-        if(equals(theme, first(self.values))) return second(self.values);
-        if(equals(theme, second(self.values))) return first(self.values);
-        self.onInvalid(theme);
+        if(equals(system, first(self.values))) return second(self.values);
+        if(equals(system, second(self.values))) return first(self.values);
+        self.onInvalid(system);
         return self.default;
     }
 }
@@ -585,10 +855,14 @@ class Activity extends Model {
             blob,
             summary,
         };
+        const snapshot = workoutSnapshot(db.workout);
+        if(snapshot) record.workout = snapshot;
 
         this.add(summary, db.activity);
         idb.put('activity', record);
         xf.dispatch('activity:add', summary);
+
+        return id;
     }
     add(activity, activityList) {
         activityList.unshift(activity);
@@ -602,6 +876,7 @@ class Activity extends Model {
         idb.remove('activity', id);
     }
     async upload(service, id) {
+        console.log(`:activity :upload :service ${service}, :id ${id}`);
         let record = await idb.get('activity', id);
 
         if(service === 'strava' ||
@@ -626,8 +901,51 @@ class Activity extends Model {
             fileHandler.Type.OctetStream
         );
     }
+    // Opens the saved .fit file, paints a JPEG of the stats and chart, and
+    // downloads it. The ride stays on this device.
+
+    async image(id) {
+        const self = this;
+
+        // Get the activity
+        const activity = await idb.get('activity', id);
+        if(!activity?.blob) {
+            console.error(`:activity :image missing blob`, id);
+            return;
+        }
+
+        const stats = await activityStats.from(activity);
+
+        // Get the workout
+        const workout = activity.workout?.intervals
+              ? activity.workout
+              : await self.workoutByName(activity.summary?.name);
+
+        const card = cardFromMessages(stats, workout);
+        const jpeg = await renderWorkoutCardJpeg(card);
+        fileHandler.download()(
+            jpeg,
+            self.imageFileName(activity.summary?.timestamp),
+            'image/jpeg'
+        );
+    }
+    // Older saves have no stored plan. Match the ride name to the library.
+    async workoutByName(name) {
+        if(!isString(name) || equals(name.trim(), '')) return null;
+        const saved = await idb.getAll('workouts') ?? [];
+        const builtins = workouts.defaultValue();
+        const list = saved.concat(builtins);
+        for(let workout of list) {
+            if(equals(workout?.meta?.name, name)) return workout;
+        }
+        return null;
+    }
     fileName(timestamp) {
         return `workout-${dateToDashString(new Date(timestamp))}.fit`;
+    }
+    imageFileName(timestamp) {
+        const when = Number.isFinite(timestamp) ? new Date(timestamp) : new Date();
+        return `workout-${dateToDashString(when)}.jpg`;
     }
     encode(db) {
         const records = db.records;
@@ -823,7 +1141,25 @@ class Workouts extends Model {
 }
 
 function yesterdayOrOlder(timestamp) {
-    return new Date().getDate() - new Date(timestamp).getDate() > 0;
+    const saved = new Date(timestamp);
+    const savedTime = saved.getTime();
+    if(Number.isNaN(savedTime)) return true;
+
+    const today = new Date();
+    const startOfSavedDay = new Date(
+        saved.getFullYear(), saved.getMonth(), saved.getDate()
+    ).getTime();
+    const startOfToday = new Date(
+        today.getFullYear(), today.getMonth(), today.getDate()
+    ).getTime();
+    return startOfSavedDay < startOfToday;
+}
+
+function oneHourOrOlder(timestamp) {
+    const savedTime = new Date(timestamp).getTime();
+    if(Number.isNaN(savedTime)) return true;
+    const oneHour = 60 * 60 * 1000;
+    return (Date.now() - savedTime) >= oneHour;
 }
 
 // TODO:
@@ -866,16 +1202,28 @@ class Planned {
     isEmpty() {
         return this.data.workouts.length === 0;
     }
-    restore() {
-        console.log(':planned :restore');
+    restore(db) {
+        console.log(':planned :restore :auto', db.intervalsAutoCalendarRead);
 
         this.data = this.storage.restore();
 
-        if(yesterdayOrOlder(this.data.modified.intervals)) {
-            console.log(`:planned :outdated :calling :wod 'intervals'`);
-            this.getAthlete('intervals');
-            this.wod('intervals');
-            return;
+        if(db.intervalsAutoSettingsRead) {
+            this.getAthlete(OAuthService.intervals);
+        }
+
+        if(db.intervalsAutoCalendarRead) {
+            if(oneHourOrOlder(this.data.modified.intervals)) {
+                console.log(`:planned :outdated :calling :intervals :wod`);
+                this.wod(OAuthService.intervals);
+            // return;
+            }
+        }
+        if(db.trainingPeaksAutoCalendarRead) {
+            console.log(`:planned :outdated :calling :trainingPeaks :wod`);
+            // TODO:
+            this.getAthlete(OAuthService.trainingPeaks);
+            this.wod(OAuthService.trainingPeaks);
+            // return;
         }
 
         console.log(`:planned :up-to-date`);
@@ -888,7 +1236,7 @@ class Planned {
     // force refresh the wod data
     async wod(service) {
         const self = this;
-        if(service === 'intervals') {
+        if(service === OAuthService.intervals) {
             const { startOfWeek, endOfWeek } = getStartEndOfWeek(new Date(), true);
             const response = await api.intervals.wod(startOfWeek, endOfWeek);
             const workouts = self.workoutModel.fromIntervalsResponse(response);
@@ -907,7 +1255,7 @@ class Planned {
                 }
             }
         }
-        if(service === 'trainingPeaks') {
+        if(service === OAuthService.trainingPeaks) {
             // TrainingPeaks reads the calendar from the athlete's local today forward.
             const today = isoDate();
             const { startOfWeek, endOfWeek } = getStartEndOfWeek(new Date(), true);
@@ -933,15 +1281,29 @@ class Planned {
     }
     async getAthlete(service) {
         const self = this;
-        if(service === 'intervals') {
+        if(service === OAuthService.intervals) {
             const response = await api.intervals.getAthlete();
-            console.log(response);
             if(response.weight > 0) {
                 xf.dispatch('ui:weight-set', response.weight);
             }
             if(response.ftp > 0) {
                 xf.dispatch('ui:ftp-set', response.ftp);
             }
+            if(response.hrMax > 0) {
+                xf.dispatch('ui:heartRateMax-set', response.hrMax);
+            }
+            if(response.hrThreshold > 0) {
+                xf.dispatch('ui:heartRateThreshold-set', response.hrThreshold);
+            }
+            if(response.hrResting > 0) {
+                xf.dispatch('ui:heartRateResting-set', response.hrResting);
+            }
+        }
+        if(service === OAuthService.strava) {
+            // TODO:
+        }
+        if(service === OAuthService.trainingPeaks) {
+            // TODO:
         }
     }
 }
@@ -1392,6 +1754,7 @@ class PropInterval {
     }
 }
 
+// Move this logic to LiveStats in stats.js
 class PowerInZone {
     constructor(args = {}) {
         const self = this;
@@ -1668,18 +2031,30 @@ const mode = new Mode({prop: 'mode'});
 const page = new Page({prop: 'page'});
 
 const ftp = new FTP({prop: 'ftp', storage: LocalStorageItem});
+const heartRateMax = new HeartRateMax({prop: 'heartRateMax', storage: LocalStorageItem});
+const heartRateThreshold = new HeartRateThreshold({prop: 'heartRateThreshold', storage: LocalStorageItem});
+const heartRateResting = new HeartRateResting({prop: 'heartRateResting', storage: LocalStorageItem});
 const weight = new Weight({prop: 'weight', storage: LocalStorageItem});
+const autoStart = new AutoStart({prop: 'autoStart', storage: LocalStorageItem});
+const autoPause = new AutoPause({prop: 'autoPause', storage: LocalStorageItem});
 const theme = new Theme({prop: 'theme', storage: LocalStorageItem});
-const dockMode = new DockMode({prop: 'dockMode', storage: LocalStorageItem});
-const volume = new Volume({prop: 'volume', storage: LocalStorageItem});
 const measurement = new Measurement({prop: 'measurement', storage: LocalStorageItem});
+const dockMode = new DockMode({prop: 'dockMode', storage: LocalStorageItem});
+
+const trainingZones = new TrainingZones({
+    heartRateMaxModel: heartRateMax,
+    ftpModel: ftp,
+});
+const activityStats = ActivityStats({zoneModel: trainingZones});
+const powerInZone = new PowerInZone({ftpModel: ftp});
+
+const volume = new Volume({prop: 'volume', storage: LocalStorageItem});
 const dataTileSwitch = new DataTileSwitch({prop: 'dataTileSwitch', storage: LocalStorageItem});
 
 const virtualGear = new VirtualGear({prop: 'virtualGear'});
 
 const power1s = new PropInterval({prop: 'db:power', effect: 'power1s', interval: 1000});
 const power3s = new PropInterval({prop: 'db:power', effect: 'power3s', interval: 3000});
-const powerInZone = new PowerInZone({ftpModel: ftp});
 
 const activity = new Activity({prop: 'activity', api: api});
 const workout = new Workout({prop: 'workout', api: api});
@@ -1721,7 +2096,16 @@ let models = {
     mode,
     page,
     ftp,
+    heartRateMax,
+    heartRateThreshold,
+    heartRateResting,
     weight,
+    autoStart,
+    autoPause,
+
+    trainingZones,
+    activityStats,
+
     dockMode,
     volume,
     theme,

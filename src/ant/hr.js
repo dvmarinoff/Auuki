@@ -1,8 +1,6 @@
-import { equals, existance, curry2, setUint24LE, getUint24LE,
-         xor, nthBit, nthBitToBool } from '../functions.js';
+import { equals, existance, curry2, setUint24LE, getUint24LE } from '../functions.js';
 import { ids, channelTypes, keys, } from './constants.js';
-import { format } from '../utils.js';
-import { DataPage } from './common.js';
+import { DataPage, common } from './common.js';
 
 function HRDataPage(spec = {}) {
     const defaults = {
@@ -306,6 +304,9 @@ function HR() {
         if(equals(dataPage, 5)) return pages.dataPage5.decode(dataview);
         if(equals(dataPage, 6)) return pages.dataPage6.decode(dataview);
         if(equals(dataPage, 7)) return pages.dataPage7.decode(dataview);
+        if(equals(dataPage, 80)) return common.commonPage80.decode(dataview);
+        if(equals(dataPage, 81)) return common.commonPage81.decode(dataview);
+        if(equals(dataPage, 82)) return common.commonPage82.decode(dataview);
         return dataview;
     }
 

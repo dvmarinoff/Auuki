@@ -29,64 +29,9 @@ function Auth(args = {}) {
     let _hasApi = true;
     let _resetToken = '';
 
-    let _turnstileLoaded = false;
-    let _turnstileId;
-    let _expired = true;
-
-    function loadTurnstile() {
-        if(!_loggedIn && _hasApi && !_turnstileLoaded) {
-            console.log(`:turnstile :load`);
-
-            const script = document.createElement('script');
-            script.src = `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onloadTurnstile`;
-            script.async = true;
-            script.defer = true;
-            document.head.appendChild(script);
-        }
-    };
-
-    window.onloadTurnstile = function() {
-        console.log(`:turnstile :onload`);
-        _turnstileLoaded = true;
-        renderTurnstile();
-    };
-
-    function renderTurnstile() {
-        if('turnstile' in window) {
-            console.log(`:turnstile :render ${_turnstileId}`);
-
-            _turnstileId = window.turnstile.render('#cf-turnstile-container', {
-                sitekey: turnstile_site_key,
-            });
-
-            _expired = false;
-        }
+    function turnstileSiteKey() {
+        return turnstile_site_key;
     }
-
-    function resetTurnstile() {
-        if('turnstile' in window) {
-            console.log(`:turnstile :reset ${_turnstileId}`);
-            window.turnstile.reset(_turnstileId);
-            _expired = false;
-        }
-    }
-    function isTurnstileExpired() {
-        if('turnstile' in window) {
-            console.log(`:turnstile :reset ${_turnstileId}`);
-            _expired = window.turnstile.isExpired(_turnstileId);
-            return _expired;
-        }
-        return true;
-    }
-
-    function removeTurnstile() {
-        if('turnstile' in window) {
-            console.log(`:turnstile :remove ${_turnstileId}`);
-            window.turnstile.remove(_turnstileId);
-            _expired = true;
-        }
-    }
-
 
     function isBrowser() {
         return (
@@ -185,8 +130,15 @@ function Auth(args = {}) {
         _resetToken = token;
     }
 
-    async function deleteAccount(password) {
+    // {data: {FormData}} -> Void
+    // The server still wants {delete: true, password}. A short older password is allowed.
+    async function deleteAccount(args = {}) {
         const url = `${api_uri}/api/account/delete`;
+        const password = args?.data?.password ?? '';
+
+        if(equals(password, '')) {
+            return;
+        }
 
         try {
             const response = await fetch(url, {
@@ -226,12 +178,6 @@ function Auth(args = {}) {
 
             _loggedIn = false;
 
-            if(_turnstileLoaded) {
-                renderTurnstile();
-            } else {
-                loadTurnstile();
-            }
-
             status();
         } catch(error) {
             console.log(error);
@@ -268,15 +214,9 @@ function Auth(args = {}) {
 
             console.log(`:api :logout :success`);
             xf.dispatch('account', {identifier: ''});
-            xf.dispatch('action:auth', ':password:logout');
+            // xf.dispatch('action:auth', ':password:logout');
 
             _loggedIn = false;
-
-            if(_turnstileLoaded) {
-                renderTurnstile();
-            } else {
-                loadTurnstile();
-            }
 
             status();
         } catch(error) {
@@ -372,7 +312,7 @@ function Auth(args = {}) {
             if(response.ok) {
                 console.log(`:api :reset :success`);
                 _resetToken = '';
-                xf.dispatch('action:auth', ':password:login');
+                xf.dispatch('action:auth', ':password:reset-ok');
             } else {
                 console.error(`:api :reset :fail`);
                 const json = await response.json().catch(() => ({}));
@@ -383,8 +323,51 @@ function Auth(args = {}) {
         }
     }
 
+    // {
+    //     "services": {
+    //         "strava": String,
+    //         "intervals": String,
+    //         "trainingPeaks": String
+    //     },
+    //     "identifier": String,
+    //     "connections": {
+    //         "strava": {
+    //             "connected": Bool,
+    //             "features": {
+    //                 "autoActivityWrite": Bool
+    //             }
+    //         },
+    //         "intervals": {
+    //             "connected": Bool,
+    //             "features": {
+    //                 "autoActivityWrite": Bool,
+    //                 "autoCalendarRead": Bool,
+    //                 "autoSettingsRead": Bool
+    //             }
+    //         },
+    //         "trainingPeaks": {
+    //             "connected": Bool,
+    //             "features": NULL
+    //         }
+    //     }
+    // }
+    // ->
+    // {
+    //     connections: {
+    //         strava: {connected: Bool, features: {}},
+    //         intervals: {connected: Bool, features: {}},
+    //         trainingPeaks: {connected: Bool, features: {}}
+    //     }
+    // }
     async function status() {
         const url = `${api_uri}/api/rpc`;
+        const defaultResponse = {
+            connections: {
+                strava: {connected: false},
+                intervals: {connected: false},
+                trainingPeaks: {connected: false}
+            }
+        };
 
         try {
             const response = await fetch(url, {
@@ -405,30 +388,21 @@ function Auth(args = {}) {
                 console.log(`:api :profile`);
                 _loggedIn = true;
 
-                if(_turnstileLoaded) {
-                    removeTurnstile();
-                }
-
                 config.setServices(body.result.services);
                 strava.update();
                 intervals.update();
                 trainingPeaks.update();
 
                 xf.dispatch('account', {identifier: body?.result?.identifier ?? ''});
-                xf.dispatch('action:auth', ':password:profile');
-                xf.dispatch('services', body?.result);
+                xf.dispatch('connections', body?.result?.connections);
                 return body.result;
             }
             if(status === 403) {
                 _loggedIn = false;
 
-                if(_turnstileLoaded) {
-                }
-
                 xf.dispatch('account', {identifier: ''});
                 xf.dispatch('action:status', ':logout');
-                xf.dispatch('action:auth', ':password:login');
-                return {strava: false, intervals: false, trainingPeaks: false};
+                return defaultResponse;
             }
             if(status === 500 || status === 405) {
                 console.log(`:api :no-api`);
@@ -436,22 +410,14 @@ function Auth(args = {}) {
                 _loggedIn = false;
                 _hasApi = false;
 
-                if(_turnstileLoaded) {
-                    removeTurnstile();
-                }
-
                 xf.dispatch('action:auth', ':no-api');
-                return {strava: false, intervals: false, trainingPeaks: false};
+                return defaultResponse;
             }
 
-            return {strava: false, intervals: false, trainingPeaks: false};
+            return defaultResponse;
         } catch(error) {
             console.log(`:api :no-api`);
             console.log(error);
-
-            if(_turnstileLoaded) {
-                removeTurnstile();
-            }
 
             xf.dispatch('action:auth', ':no-api');
             return {strava: false, intervals: false, trainingPeaks: false};
@@ -487,10 +453,7 @@ function Auth(args = {}) {
         reset,
         status,
 
-        loadTurnstile,
-        resetTurnstile,
-        isTurnstileExpired,
-        removeTurnstile,
+        turnstileSiteKey,
 
         readAuthSecrets,
     });

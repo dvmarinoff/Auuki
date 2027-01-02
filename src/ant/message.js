@@ -1,6 +1,7 @@
-import { equals, exists, existance, isUndefined,
-         dataviewToArray, nthBitToBool, xor } from '../functions.js';
+import { equals, exists, existance, dataviewToArray,
+         nthBitToBool, xor } from '../functions.js';
 import { ids, events, channelTypes, values, keys } from './constants.js';
+import { Device } from '../ble/enums.js';
 
 function Message(args = {}) {
     const sync        = values.sync;
@@ -558,7 +559,7 @@ function RequestMessage(args = {}) {
         // 0x00 – Request Advanced Burst Capabilities
         // 0x01 – Request Advanced Burst Current Configuration
 
-        let param = channelNumber;
+        const param = channelNumber;
         if(subMessageId) param = subMessageId;
 
         const buffer = new ArrayBuffer(length);
@@ -977,7 +978,10 @@ function Data(args = {}) {
 
     function channelIdDecoder(dataview) {
         const deviceNumber     = dataview.getUint16(13, true);
-        const deviceType       = dataview.getUint8(15, true);
+        // Bit 7 is the pairing flag. The type number is the lower 7 bits.
+        // Keeping the flag makes a heart-rate strap look like type 248,
+        // and the pair check (120 or 17) then ignores the row.
+        const deviceType       = dataview.getUint8(15, true) & 0x7F;
         const transmissionType = dataview.getUint8(16, true);
 
         return {
@@ -1527,6 +1531,87 @@ function deviceTypeToString(deviceType) {
     return 'unsupported';
 }
 
+function deviceTypeToRole(deviceType) {
+    if(!exists(deviceType)) return Device.generic;
+    const type = deviceType & 0x7F;
+    if(equals(type, 17)) return Device.controllable;
+    if(equals(type, 11)) return Device.powerMeter;
+    if(equals(type, 120)) return Device.heartRateMonitor;
+    if(equals(type, 121) || equals(type, 122) || equals(type, 123)) {
+        return Device.speedCadenceSensor;
+    }
+    if(equals(type, 31)) return Device.smo2;
+    return Device.generic;
+}
+
+function deviceTypeLabel(deviceType) {
+    const role = deviceTypeToRole(deviceType);
+    if(equals(role, Device.controllable)) return 'controllable';
+    if(equals(role, Device.heartRateMonitor)) return 'heart rate';
+    if(equals(role, Device.powerMeter)) return 'power meter';
+    if(equals(role, Device.speedCadenceSensor)) return 'speed and cadence';
+    if(equals(role, Device.smo2)) return 'smo2';
+    return role;
+}
+
+// FIT manufacturer ids. The model number on the same page is not a product name.
+const manufacturerNames = {
+    1: 'Garmin',
+    6: 'SRM',
+    7: 'Quarq',
+    9: 'Saris',
+    32: 'Wahoo',
+    40: 'Concept2',
+    41: 'Shimano',
+    51: '4iiii',
+    60: 'Rotor',
+    63: 'Specialized',
+    67: 'Bkool',
+    68: 'Cateye',
+    69: 'Stages',
+    73: 'Wattbike',
+    76: 'Moxy',
+    81: 'Bontrager',
+    86: 'Elite',
+    89: 'Tacx',
+    95: 'Stryd',
+    99: 'Look',
+    100: 'Campagnolo',
+    107: 'Magene',
+    108: 'Giant',
+    111: 'Technogym',
+    115: 'iGPSPORT',
+    116: 'ThinkRider',
+    121: 'Kinetic',
+    123: 'Polar',
+    132: 'Cycplus',
+    134: 'Sigeyi',
+    258: 'Lezyne',
+    260: 'Zwift',
+    263: 'Favero',
+    267: 'Bryton',
+    268: 'SRAM',
+    281: 'TrainerRoad',
+    289: 'Hammerhead',
+    290: 'Kurt Kinetic',
+    293: 'JetBlack',
+    294: 'COROS',
+    313: 'Cannondale',
+};
+
+function manufacturerName(manufacturerId) {
+    if(!exists(manufacturerId)) return;
+    return manufacturerNames[manufacturerId];
+}
+
+function deviceName(deviceNumber, manufacturerId) {
+    if(!exists(deviceNumber)) return;
+    const number = String(deviceNumber);
+    const brand = manufacturerName(manufacturerId);
+    if(!brand) return number;
+    return brand + ' ' + number;
+}
+
 function isExtended(dataview) {
     return message.data.isExtended(dataview);
 }
@@ -1596,6 +1681,10 @@ const message = {
 
 const utils = {
     deviceTypeToString,
+    deviceTypeToRole,
+    deviceTypeLabel,
+    manufacturerName,
+    deviceName,
 };
 
 export {
@@ -1603,3 +1692,4 @@ export {
     Message,
     utils,
 };
+

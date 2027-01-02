@@ -1,7 +1,10 @@
 {
     "env": {
         "test": {
-            "plugins": ["@babel/plugin-transform-modules-commonjs"]
+            "plugins": [
+                "./test/babel-import-meta-plugin.js",
+                "@babel/plugin-transform-modules-commonjs"
+            ]
         }
     }
 }

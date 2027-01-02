@@ -67,8 +67,8 @@ class Watch {
             self.textEvents = flattenMessages(self.intervals);
             if(workout.meta.category?.toLowerCase().includes("test")) {
                 self.workoutType = "test";
-                // force turn off auto pausing for Test Category workouts
-                xf.dispatch(`sources`, {autoPause: false});
+                // A test must not auto-pause. Save that as the auto-pause setting.
+                xf.dispatch('ui:autoPause-off');
             } else {
                 self.workoutType = "workout";
             }
@@ -76,7 +76,8 @@ class Watch {
             self.dispatchTextEvent();
         });
         xf.sub('db:power1s', self.onPower1s.bind(this));
-        xf.sub('db:sources', self.onSources.bind(this));
+        xf.sub('db:autoStart', autoStart => { self.autoStart = autoStart; });
+        xf.sub('db:autoPause', autoPause => { self.autoPause = autoPause; });
         timer.addEventListener('message', self.onTick.bind(self));
 
         // UI subs
@@ -104,10 +105,6 @@ class Watch {
     }
     status() {
         return this.state;
-    }
-    onSources(value) {
-        this.autoPause = value.autoPause ?? this.autoPause;
-        this.autoStart = value.autoStart ?? this.autoStart;
     }
     onPower1s(power) {
         if(this.autoPause) {
