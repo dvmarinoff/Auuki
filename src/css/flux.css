@@ -608,7 +608,7 @@ svg {
     top: 6px;
     top: 12px;
     height: 36px;
-    width: calc(24 * 5.5);
+    width: 134px;
     border-radius: 24px;
 
     position: absolute;
@@ -2431,7 +2431,8 @@ volume-control {
 .capsule-option-grid {
     gap: 12px;
     display: grid;
-    grid-template-rows: 1fr 1fr 1fr;
+    /* grid-template-rows: 1fr 1fr 1fr; */
+    grid-template-rows: 1fr 1fr;
     grid-template-columns: 1fr 1fr;
 }
 
@@ -2935,7 +2936,7 @@ view-action, profile, o-auth  {
     --settings-row-max-width: 60em;
     --font-size-value: 1.2em;
     --line-height--device-card--tile: 1.2em;
-    --grid-template-columns--device-card--body--row: 5em 2fr 1fr 1.1fr 1fr 1fr;
+    --grid-template-columns--device-card--body--row: 5em 2fr 1fr 1.1fr 1fr 1.1fr;
     --size--icon: 2.7em;
     border-bottom: 1px solid var(--border-color);
 }
