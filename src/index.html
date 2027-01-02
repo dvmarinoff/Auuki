@@ -38,15 +38,31 @@
                     <div id="home-page-wrapper">
 
                         <header class="connections-header page-header">
-                            <connection-switch for="ble:controllable" id="switch-controllable" class="connection-switch">
-                                <div class="connection-switch--indicator off"></div>
-                                <div class="connection-switch--label">Controllable</div>
-                            </connection-switch>
+                            <div class="top--connection--bar refractive-glass">
 
-                            <connection-switch for="ble:heartRateMonitor" id="switch-hrm" class="connection-switch">
-                                <div class="connection-switch--indicator off"></div>
-                                <div class="connection-switch--label">HRM</div>
-                            </connection-switch>
+                                <connection-switch for="ble:controllable" id="switch-controllable" class="connection-switch top--connection--bar--item">
+                                    <div class="connection-switch--indicator off">
+                                    </div>
+                                    <svg class="connection-switch--icon">
+                                        <use href="#icon--power"></use>
+                                    </svg>
+                                </connection-switch>
+
+                                <connection-switch for="ble:heartRateMonitor" id="switch-hrm" class="connection-switch top--connection--bar--item">
+                                    <div class="connection-switch--indicator off">
+                                    </div>
+                                    <svg class="connection-switch--icon">
+                                        <use href="#icon--heart--ecg"></use>
+                                    </svg>
+                                </connection-switch>
+
+                                <div id="connection--settings--button"
+                                     class="top--connection--bar--item device--settings--sheet--button">
+                                    <svg class="connection-switch--icon more">
+                                        <use href="#icon--options"></use>
+                                    </svg>
+                                </div>
+                            </div>
                         </header>
 
                         <div class="data-tiles">
@@ -381,6 +397,512 @@
                                 </tab-group>
                             </div> <!-- end targets--cont -->
                         </div> <!-- end targets -->
+
+                        <dialog-sheet id="device--settings--sheet"
+                                      buttons="device--settings--sheet--button">
+                            <dialog class="sheet">
+                                <div class="grabber-cont">
+                                    <div class="grabber"></div>
+                                </div>
+                                <header>
+                                    <button class="cancel--button round-button refractive-glass">
+                                        <svg>
+                                            <use href="#icon--close"></use>
+                                        </svg>
+                                    </button>
+                                    <h3>Devices</h3>
+                                    <button class="done--button round-button refractive-glass">
+                                        <svg>
+                                            <use href="#icon--check"></use>
+                                        </svg>
+                                    </button>
+                                </header>
+                                <section>
+                                    <div class="radio--switch--cont">
+                                        <div class="radio--switch--group refractive-glass">
+                                            <navigation-action
+                                                id="link--devices--bluetooth"
+                                                class="radio--switch--heading active"
+                                                action="home:devices:bluetooth"
+                                                topic=":nav"
+                                            >
+                                                <svg class="device-radio--icon" aria-hidden="true">
+                                                    <use href="#icon--bluetooth"></use>
+                                                </svg>
+                                                BLE
+                                            </navigation-action>
+
+                                            <navigation-action
+                                                id="link--devices--ant"
+                                                class="radio--switch--heading"
+                                                action="home:devices:ant"
+                                                topic=":nav"
+                                            >
+                                                <svg class="device-radio--icon">
+                                                    <use href="#icon--ant"></use>
+                                                </svg>
+                                                ANT+
+                                            </navigation-action>
+                                        </div>
+                                    </div>
+
+                                    <!-- view--devices--bluetooth -->
+                                    <article id="view--devices--bluetooth" class="sub-tab active">
+                                        <!-- controlable settings -->
+                                        <div class="device-card border-top">
+                                            <div class="device-card--cont">
+                                                <div class="device-card--header">
+                                                    <div></div>
+                                                    <div class="device-card--header--label">Trainer</div>
+                                                    <div></div>
+                                                </div>
+
+                                                <div class="device-card--body">
+                                                    <div class="device-card--body--row">
+                                                        <connection-switch for="ble:controllable"
+                                                                        indicatorClass="connection-icon-switch--indicator"
+                                                                        class="connection-icon-switch">
+
+                                                            <svg class="connection-icon-switch--icon icon">
+                                                                <use href="#icon--bluetooth"></use>
+                                                            </svg>
+                                                            <div class="connection-icon-switch--indicator off"></div>
+                                                        </connection-switch>
+                                                        <div class="device-card--tile name">
+                                                            <h3 class="device-card--tile--header">Name</h3>
+                                                            <data-view class="device-card--tile--value"
+                                                                    prop="ble:controllable:name">--</data-view>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="power"
+                                                                        use="ble:controllable">
+                                                                <h3 class="device-card--tile--header">Power</h3>
+                                                                <power-value class="data-view device-card--tile--value" prop="db:power1s">--</power-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+
+                                                            </source-switch>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="cadence"
+                                                                        use="ble:controllable">
+                                                                <h3 class="device-card--tile--header">Cadence</h3>
+                                                                <cadence-value class="data-view device-card--tile--value">--</cadence-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="speed"
+                                                                        use="ble:controllable">
+                                                                <h3 class="device-card--tile--header">Speed</h3>
+                                                                <speed-value class="data-view device-card--tile--value">--</speed-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="heartRate"
+                                                                        use="ble:controllable">
+                                                                <h3 class="device-card--tile--header">Heart Rate</h3>
+                                                                <heart-rate-value class="data-view device-card--tile--value">--</heart-rate-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                    </div>
+                                                    <!-- end ble controllable -->
+
+                                                </div>
+                                            </div>
+                                        </div> <!-- end controlable settings -->
+
+                                        <!-- power-meter settings -->
+                                        <div class="device-card">
+                                            <div class="device-card--cont">
+                                                <div class="device-card--header">
+                                                    <div></div>
+                                                    <div class="device-card--header--label">Power Meter</div>
+                                                    <battery-level for="ble:powerMeter">
+                                                        <div class="battery--level"></div>
+                                                    </battery-level>
+                                                </div>
+                                                <div class="device-card--body">
+                                                    <div class="device-card--body--row">
+                                                        <connection-switch for="ble:powerMeter"
+                                                                        id="switch-power-meter"
+                                                                        indicatorClass="connection-icon-switch--indicator"
+                                                                        class="connection-icon-switch">
+                                                            <svg class="connection-icon-switch--icon icon">
+                                                                <use href="#icon--bluetooth"></use>
+                                                            </svg>
+                                                            <div class="connection-icon-switch--indicator off"></div>
+                                                        </connection-switch>
+                                                        <div class="device-card--tile">
+                                                            <h3 class="device-card--tile--header">Name</h3>
+                                                            <data-view class="data-view device-card--tile--value"
+                                                                    prop="ble:powerMeter:name">--</data-view>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="power"
+                                                                        use="ble:powerMeter">
+                                                                <h3 class="device-card--tile--header">Power</h3>
+                                                                <power-value class="data-view device-card--tile--value" prop="db:power1s">--</power-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="cadence"
+                                                                        use="ble:powerMeter">
+                                                                <h3 class="device-card--tile--header">Cadence</h3>
+                                                                <cadence-value class="data-view device-card--tile--value">--</cadence-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="speed"
+                                                                        use="ble:powerMeter">
+                                                                <h3 class="device-card--tile--header">Speed</h3>
+                                                                <speed-value class="data-view device-card--tile--value">--</speed-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div> <!-- end power-meter settings -->
+
+                                        <!-- cycling-speed-and-cadence settings -->
+                                        <div class="device-card">
+                                            <div class="device-card--cont">
+                                                <div class="device-card--header">
+                                                    <div></div>
+                                                    <div class="device-card--header--label">Speed and Cadence</div>
+                                                    <battery-level for="ble:speedCadenceSensor">
+                                                        <div class="battery--level"></div>
+                                                    </battery-level>
+                                                </div>
+                                                <div class="device-card--body">
+                                                    <div class="device-card--body--row">
+                                                        <connection-switch for="ble:speedCadenceSensor"
+                                                                        class="connection-icon-switch"
+                                                                        indicatorClass="connection-icon-switch--indicator">
+                                                            <svg class="connection-icon-switch--icon icon">
+                                                                <use href="#icon--bluetooth"></use>
+                                                            </svg>
+                                                            <div class="connection-icon-switch--indicator off"></div>
+                                                        </connection-switch>
+                                                        <div class="device-card--tile">
+                                                            <h3 class="device-card--tile--header">Name</h3>
+                                                            <data-view class="data-view device-card--tile--value"
+                                                                    prop="ble:speedCadenceSensor:name">--</data-view>
+                                                        </div>
+                                                        <div class="device-card--tile"></div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="cadence"
+                                                                        use="ble:speedCadenceSensor">
+                                                                <h3 class="device-card--tile--header">Cadence</h3>
+                                                                <cadence-value class="data-view device-card--tile--value">--</cadence-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="speed"
+                                                                        use="ble:speedCadenceSensor">
+                                                                <h3 class="device-card--tile--header">Speed</h3>
+                                                                <speed-value class="data-view device-card--tile--value">--</speed-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div> <!-- end cycling-speed-and-cadence settings -->
+
+                                        <!-- hrm settings -->
+                                        <div class="device-card">
+                                            <div class="device-card--cont">
+                                                <div class="device-card--header">
+                                                    <div></div>
+                                                    <div class="device-card--header--label">HRM</div>
+                                                    <battery-level for="ble:heartRateMonitor">
+                                                        <div class="battery--level"></div>
+                                                    </battery-level>
+                                                </div>
+                                                <div class="device-card--body">
+                                                    <div class="device-card--body--row">
+                                                        <connection-switch for="ble:heartRateMonitor"
+                                                                        id="switch-hrm"
+                                                                        indicatorClass="connection-icon-switch--indicator"
+                                                                        class="connection-icon-switch">
+
+                                                            <svg class="connection-icon-switch--icon icon">
+                                                                <use href="#icon--bluetooth"></use>
+                                                            </svg>
+                                                            <div class="connection-icon-switch--indicator off"></div>
+                                                        </connection-switch>
+                                                        <div class="device-card--tile">
+                                                            <h3 class="device-card--tile--header">Name</h3>
+                                                            <data-view class="device-card--tile--value"
+                                                                    prop="ble:heartRateMonitor:name">--</data-view>
+                                                        </div>
+                                                        <div class="device-card--tile"></div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="cadence"
+                                                                        use="ble:heartRateMonitor">
+                                                                <h3 class="device-card--tile--header">Cadence</h3>
+                                                                <cadence-value class="data-view device-card--tile--value">--</cadence-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                        <div class="device-card--tile"></div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="heartRate"
+                                                                        use="ble:heartRateMonitor">
+                                                                <h3 class="device-card--tile--header">Heart Rate</h3>
+                                                                <heart-rate-value id="hrm-heartRate"
+                                                                                class="data-view device-card--tile--value">--</heart-rate-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div> <!-- end hrm settings -->
+
+                                        <!-- moxy-monitor settings -->
+                                        <div class="device-card">
+                                            <div class="device-card--cont">
+                                                <div class="device-card--header">
+                                                    <div></div>
+                                                    <div class="device-card--header--label">Moxy</div>
+                                                    <battery-level for="ble:smo2">
+                                                        <div class="battery--level"></div>
+                                                    </battery-level>
+                                                </div>
+                                                <div class="device-card--body">
+                                                    <div class="device-card--body--row">
+                                                        <connection-switch for="ble:smo2"
+                                                                        class="connection-icon-switch"
+                                                                        indicatorClass="connection-icon-switch--indicator">
+
+                                                            <svg class="connection-icon-switch--icon icon">
+                                                                <use href="#icon--bluetooth"></use>
+                                                            </svg>
+                                                            <div class="connection-icon-switch--indicator off"></div>
+                                                        </connection-switch>
+                                                        <div class="device-card--tile">
+                                                            <h3 class="device-card--tile--header">Name</h3>
+                                                            <data-view class="data-view device-card--tile--value"
+                                                                    prop="ble:smo2:name">--</data-view>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="smo2"
+                                                                        use="ble:smo2">
+                                                                <h3 class="device-card--tile--header">SmO2</h3>
+                                                                <smo2-value class="data-view device-card--tile--value">--</smo2-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="thb"
+                                                                        use="ble:smo2">
+                                                                <h3 class="device-card--tile--header">THb</h3>
+                                                                <thb-value class="data-view device-card--tile--value">--</thb-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div> <!-- end moxy-monitor settings -->
+
+                                        <!-- core-temp settings -->
+                                        <div class="device-card">
+                                            <div class="device-card--cont">
+                                                <div class="device-card--header">
+                                                    <div></div>
+                                                    <div class="device-card--header--label">CoreTemp</div>
+                                                    <battery-level for="ble:coreTemp">
+                                                        <div class="battery--level"></div>
+                                                    </battery-level>
+                                                </div>
+                                                <div class="device-card--body">
+                                                    <div class="device-card--body--row">
+                                                        <connection-switch for="ble:coreTemp"
+                                                                        class="connection-icon-switch"
+                                                                        indicatorClass="connection-icon-switch--indicator">
+
+                                                            <svg class="connection-icon-switch--icon icon">
+                                                                <use href="#icon--bluetooth"></use>
+                                                            </svg>
+                                                            <div class="connection-icon-switch--indicator off"></div>
+                                                        </connection-switch>
+                                                        <div class="device-card--tile">
+                                                            <h3 class="device-card--tile--header">Name</h3>
+                                                            <data-view class="data-view device-card--tile--value"
+                                                                    prop="ble:coreTemp:name">--</data-view>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="coreBodyTemperature"
+                                                                        use="ble:coreTemp">
+                                                                <h3 class="device-card--tile--header">Core</h3>
+                                                                <core-body-temperature-value class="data-view device-card--tile--value">--</core-body-temperature-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="skinTemperature"
+                                                                        use="ble:coreTemp">
+                                                                <h3 class="device-card--tile--header">Skin</h3>
+                                                                <skin-temperature-value class="data-view device-card--tile--value">--</skin-temperature-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                        </div>
+                                                        <div class="device-card--tile">
+                                                            <source-switch class="source-switch"
+                                                                        for="heartRate"
+                                                                        use="ble:coreTemp">
+                                                                <h3 class="device-card--tile--header">Heart Rate</h3>
+                                                                <heart-rate-value class="data-view device-card--tile--value">--</heart-rate-value>
+                                                                <svg class="toggle--button">
+                                                                    <use class="on" href="#icon--toggle--on"></use>
+                                                                    <use class="off" href="#icon--toggle--off"></use>
+                                                                </svg>
+                                                            </source-switch>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div> <!-- end moxy-monitor settings -->
+
+                                        <!-- open bike control settings -->
+                                        <div class="device-card">
+                                            <div class="device-card--cont">
+                                                <div class="device-card--header">
+                                                    <div></div>
+                                                    <div class="device-card--header--label">OpenBikeControl</div>
+                                                    <battery-level for="ble:openBikeControl">
+                                                        <div class="battery--level"></div>
+                                                    </battery-level>
+                                                </div>
+                                                <div class="device-card--body">
+                                                    <div class="device-card--body--row">
+                                                        <connection-switch for="ble:openBikeControl"
+                                                                        class="connection-icon-switch"
+                                                                        indicatorClass="connection-icon-switch--indicator">
+
+                                                            <svg class="connection-icon-switch--icon icon">
+                                                                <use href="#icon--bluetooth"></use>
+                                                            </svg>
+                                                            <div class="connection-icon-switch--indicator off"></div>
+                                                        </connection-switch>
+                                                        <div class="device-card--tile">
+                                                            <h3 class="device-card--tile--header">Name</h3>
+                                                            <data-view class="data-view device-card--tile--value"
+                                                                    prop="ble:openBikeControl:name">--</data-view>
+                                                        </div>
+                                                        <div class="device-card--tile"></div>
+                                                        <div class="device-card--tile"></div>
+                                                        <div class="device-card--tile"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div> <!-- end open bike control settings -->
+                                    </article>
+                                    <!-- END view--devices--bluetooth -->
+
+                                    <!-- view--devices--ant -->
+                                    <article id="view--devices--ant" class="sub-tab">
+                                        <ant-device-request id="ant-device-request">
+                                            <div id="ant-unsupported" class="ant-flow ant-flow--message" hidden>
+                                                <p class="ant-flow--title">Your system does not support&nbsp;&nbsp;ANT+</p>
+                                                <p class="ant-flow--copy">ANT+ is supported on MacOS, Android and Linux with a Chrome based browser.</p>
+                                            </div>
+                                            <div id="ant-discover" class="ant-flow ant-flow--message">
+                                                <p class="ant-flow--copy">You need to connect an ANT+ USB dongle.</p>
+                                                <button type="button" id="ant-discover--button" class="capsule-button primary">Discover</button>
+                                            </div>
+                                            <div id="ant-search" class="ant-flow ant-flow--search" hidden>
+                                                <div id="ant-search--list" class="ant-search--list"></div>
+                                                <div class="ant-search--actions">
+                                                    <button type="button" id="ant-search--toggle" class="capsule-button quiet">Cancel search</button>
+                                                    <button type="button" id="ant-disconnect--button" class="capsule-button quiet">Disconnect ANT+ USB Dongle</button>
+                                                    <button type="button" id="ant-forget--button" class="capsule-button delete">Forget ANT+ USB Dongle</button>
+                                                </div>
+                                            </div>
+                                            <div id="ant-error" class="ant-error" hidden>
+                                                <div class="ant-error--card" role="dialog" aria-labelledby="ant-error--title">
+                                                    <p id="ant-error--title" class="ant-error--title">Something went wrong.</p>
+                                                    <p class="ant-error--body">Try to unplug the ANT+ USB dongle and plug it again.</p>
+                                                    <button type="button" id="ant-error--dismiss" class="capsule-button quiet">Dismiss</button>
+                                                </div>
+                                            </div>
+                                        </ant-device-request>
+                                    </article> <!-- END view--devices--ant -->
+
+                                </section>
+                            </dialog>
+                        </dialog-sheet>
+
                 </div> <!-- end home-page-wrapper -->
             </div> <!-- end page-home -->
 
@@ -626,1013 +1148,870 @@
 
             <div id="settings-page" class="page" page="settings">
 
-                <!-- ant-device-request -->
-                <ant-device-request id="ant-device-request">
-                    <div class="device-request--wrapper">
-                        <div id="device-request--list" class="device-request--list">
-                        </div> <!-- end device-request--list -->
-                        <div class="device-request--controls">
-                            <div id="device-request--status"
-                                 class="device-request--status">Searching ...</div>
-                            <div></div>
-                            <button id="device-request--cancel"
-                                    class="device-request--cancel">Cancel</button>
-                            <button id="device-request--pair"
-                                    class="device-request--pair">Pair</button>
-                        </div> <!-- end device-request--controls -->
-                    </div> <!-- end device-request--wrapper -->
-                </ant-device-request> <!-- end ant-device-request -->
-                <header class="page--header header--tab--group">
-                    <navigation-action
-                        id="link--settings-settings"
-                        class="library--switch--heading active"
-                        action="settings:settings" topic=":nav">Settings
-                    </navigation-action>
-                    <navigation-action
-                        id="link--settings-profile"
-                        class="library--switch--heading"
-                        action="settings:profile" topic=":nav">Profile
-                    </navigation-action>
+                <header class="page--header header--tab--group library--switch--heading">
+                    Settings
                 </header>
-                <!-- profile--sub-tab -->
-                <div id="view--settings-profile" class="sub-tab">
-                    <!-- auth -->
-                    <div class="auth">
-                        <auth-forms>
-                            <div id="password--forms" class="active">
-                                <form id="register--form" class="register--form">
-                                    <h2 class="form--header">Register</h2>
-                                    <div>
-                                        <input id="register--email--input"
-                                            class="input"
-                                            name="email"
-                                            type="email"
-                                            placeholder="Email"
-                                            value=""
-                                            required
-                                        />
-                                    </div>
-                                    <div>
-                                        <input id="register--password--input"
-                                            class="input"
-                                            name="password"
-                                            type="password"
-                                            pattern=".{8,64}"
-                                            maxlength="64"
-                                            title="8 characters minimum"
-                                            placeholder="Password"
-                                            value=""
-                                            required
-                                        />
-                                    </div>
-                                    <div>
-                                        <input id="register--password-confirmation--input"
-                                            class="input"
-                                            name="password_confirmation"
-                                            pattern=".{8,64}"
-                                            maxlength="64"
-                                            title="8 characters minimum"
-                                            placeholder="Confirm Password"
-                                            type="password"
-                                            value=""
-                                            required
-                                        />
-                                    </div>
-                                    <div>
-                                        <input class="input" name="username" type="text" value="" placeholder="Username" autocomplete="off" />
-                                    </div>
-                                    <div class="form--submit--section">
-                                        <button id="register--submit"
-                                                class="btn"
-                                                type="submit">Register</button>
-
-                                        <view-action action=":password:login" topic=":auth">
-                                            <div class="tab--button"
-                                                    index="1">Login instead</div>
-                                        </view-action>
-                                    </div>
-                                    <div id="register--msg"></div>
-                                </form>
-                                <form id="login--form" class="login--form active">
-                                    <h2 class="form--header">Login</h2>
-                                    <div>
-                                        <input id="login--email--input"
-                                            class="input"
-                                            name="email"
-                                            type="email"
-                                            placeholder="Email"
-                                            value=""
-                                            required
-                                        />
-                                    </div>
-                                    <div>
-                                        <input id="login--password--input"
-                                            class="input"
-                                            name="password"
-                                            type="Password"
-                                            pattern=".{8,64}"
-                                            maxlength="64"
-                                            title="8 characters minimum"
-                                            placeholder="Password"
-                                            value=""
-                                            required
-                                        />
-                                    </div>
-                                    <div class="form--submit--section">
-                                        <button id="login--submit"
-                                                class="btn"
-                                                type="submit">Login</button>
-
-                                        <view-action action=":password:register" topic=":auth">
-                                            <div class="tab--button">Register</div>
-                                        </view-action>
-                                        <view-action action=":password:forgot" topic=":auth">
-                                            <div class="tab--button">Forgot</div>
-                                        </view-action>
-                                    </div>
-                                    <div id="login--msg"></div>
-                                </form>
-                                <form id="forgot--form" class="forgot--form">
-                                    <h2 class="form--header">Forgot</h2>
-                                    <div>
-                                        <input id="forgot--email--input"
-                                            class="input"
-                                            name="email"
-                                            type="email"
-                                            placeholder="Email"
-                                            value=""
-                                            required
-                                        />
-                                    </div>
-                                    <div class="form--submit--section">
-                                        <button id="forgot--submit"
-                                                class="btn"
-                                                type="submit">Forgot</button>
-                                        <view-action action=":password:login" topic=":auth">
-                                            <div class="tab--button">Login instead</div>
-                                        </view-action>
-                                    </div>
-                                    <div id="forgot--msg"></div>
-                                </form>
-                                <form id="reset--form" class="reset--form">
-                                    <h2 class="form--header">Reset</h2>
-                                    <div>
-                                        <input id="reset--password--input"
-                                            class="input"
-                                            name="password"
-                                            type="password"
-                                            pattern=".{8,64}"
-                                            maxlength="64"
-                                            title="8 characters minimum"
-                                            placeholder="Password"
-                                            value=""
-                                            required
-                                        />
-                                    </div>
-                                    <div>
-                                        <input id="reset--password-confirmation--input"
-                                            class="input"
-                                            name="password_confirmation"
-                                            pattern=".{8,64}"
-                                            maxlength="64"
-                                            title="8 characters minimum"
-                                            placeholder="Confirm Password"
-                                            type="password"
-                                            value=""
-                                            required
-                                        />
-                                    </div>
-                                    <div class="form--submit--section">
-                                        <button id="reset--submit"
-                                                class="btn"
-                                                type="submit">Reset</button>
-                                        <view-action action=":password:login" topic=":auth">
-                                            <div class="tab--button">Login instead</div>
-                                        </view-action>
-                                    </div>
-                                </form>
-                                <!-- turnstile -->
-                                <div
-                                    id="cf-turnstile-container"
-                                    class="cf-turnstile"
-                                >
-                                </div> <!-- END turnstile -->
-                            </div> <!-- END password--forms -->
-                            <div id="auth-error--section" class="error">
+                <div class="section-stack">
+                    <h2 class="section-stack-header">Training Zones</h2>
+                    <section class="section training-zones power-zones">
+                        <configuration-input
+                            id="power-zone-configuration-input"
+                            prop="db:ftp"
+                            effect="ui:ftp-set"
+                        >
+                            <div class="labels">
+                                <h3>FTP</h3>
                             </div>
-                        </auth-forms>
-                    </div><!-- END auth -->
+                            <div class="value-unit-pair"
+                            >
+                                <input
+                                    id=""
+                                    class=""
+                                    type="number"
+                                    value="200"
+                                />
+                                <div class="unit">W</div>
+                            </div>
+                            <svg class="icon--info">
+                                <use href="#icon--info--stroke"></use>
+                            </svg>
+                        </configuration-input>
 
-                    <!-- profile -->
-                    <div id="profile" class="profile">
-                        <dialog id="dialog--delete-account" class="dialog">
-                            <form id="account--delete--form">
-                                <p>Delete your account? This cannot be undone.</p>
-                                <input id="account--delete--password"
-                                       class="input"
-                                       type="password"
-                                       autocomplete="current-password"
-                                       placeholder="Current password">
-                                <div id="account--delete--msg" class="error"></div>
-                                <div id="account--delete--form--actions">
-                                    <button type="submit"
-                                            class="btn"
-                                            id="account--delete--confirm">Delete</button>
-                                    <button type="button"
-                                            id="account--delete--cancel">Cancel</button>
+                        <training-zones-bar-chart
+                            class="spaced-bounds"
+                            prop="db:ftp"
+                            variant="power-zones"
+                        >
+                            <div class="zones">
+                                <div class="zone one">
+                                    Z1
+                                    <div class="upper-bound one">108</div>
                                 </div>
+                                <div class="zone two">
+                                    Z2
+                                    <div class="upper-bound two">150</div>
+                                </div>
+                                <div class="zone three">
+                                    Z3
+                                    <div class="upper-bound three">174</div>
+                                </div>
+                                <div class="zone four">
+                                    Z4
+                                    <div class="upper-bound four">188</div>
+                                </div>
+                                <div class="zone five">
+                                    Z5
+                                    <div class="upper-bound five">210</div>
+                                </div>
+                                <div class="zone six">
+                                    Z6
+                                    <div class="upper-bound six">240</div>
+                                </div>
+                                <div class="zone seven">Z7</div>
+                            </div>
+                            <div class="spacer"></div>
+                            <div class="header">power zones</div>
+                        </training-zones-bar-chart>
+                    </section>
+
+                    <section class="section training-zones heart-rate-zones">
+                        <configuration-input
+                            id="heart-rate-zone-configuration-input"
+                            prop="db:heartRateMax"
+                            effect="ui:heartRateMax-set"
+                        >
+                            <div class="labels">
+                                <h3>Max Heart Rate</h3>
+                            </div>
+                            <div class="value-unit-pair"
+                            >
+                                <input
+                                    id=""
+                                    class=""
+                                    type="number"
+                                    value="180"
+                                />
+                                <div class="unit">bpm</div>
+                            </div>
+                            <svg class="icon--info">
+                                <use href="#icon--info--stroke"></use>
+                            </svg>
+                        </configuration-input>
+
+                        <configuration-input
+                            id="heart-rate-zone-configuration-input"
+                            prop="db:heartRateThreshold"
+                            effect="ui:heartRateThreshold-set"
+                        >
+                            <div class="labels">
+                                <h3>Threshold Heart Rate</h3>
+                            </div>
+                            <div class="value-unit-pair"
+                            >
+                                <input
+                                    id=""
+                                    class=""
+                                    type="number"
+                                    value="170"
+                                />
+                                <div class="unit">bpm</div>
+                            </div>
+                            <svg class="icon--info">
+                                <use href="#icon--info--stroke"></use>
+                            </svg>
+                        </configuration-input>
+
+                        <configuration-input
+                            id="heart-rate-zone-configuration-input"
+                            prop="db:heartRateResting"
+                            effect="ui:heartRateResting-set"
+                        >
+                            <div class="labels">
+                                <h3>Resting Heart Rate</h3>
+                            </div>
+                            <div class="value-unit-pair"
+                            >
+                                <input
+                                    id=""
+                                    class=""
+                                    type="number"
+                                    value="50"
+                                />
+                                <div class="unit">bpm</div>
+                            </div>
+                            <svg class="icon--info">
+                                <use href="#icon--info--stroke"></use>
+                            </svg>
+                        </configuration-input>
+
+                        <training-zones-bar-chart
+                            prop="db:heartRateMax"
+                            variant="heart-rate-zones"
+                        >
+                            <div class="zones">
+                                <div class="zone one">
+                                    Z1
+                                    <div class="upper-bound one">108</div>
+                                </div>
+                                <div class="zone two">
+                                    Z2
+                                    <div class="upper-bound two">126</div>
+                                </div>
+                                <div class="zone three">
+                                    Z3
+                                    <div class="upper-bound three">144</div>
+                                </div>
+                                <div class="zone four">
+                                    Z4
+                                    <div class="upper-bound four">162</div>
+                                </div>
+                                <div class="zone five">
+                                    Z5
+                                </div>
+                            </div>
+                            <div class="header">heart rate zones</div>
+                        </training-zones-bar-chart>
+
+                        <training-zones-bar-chart
+                            prop="db:heartRateMax"
+                            variant="metabolic-pivot"
+                        >
+                            <div class="zones">
+                                <div class="zone one">
+                                    FAT
+                                    <div class="upper-bound one">127</div>
+                                </div>
+                                <div class="zone two">
+                                    CARB
+                                </div>
+                            </div>
+                            <div class="header">metabolic pivot</div>
+                        </training-zones-bar-chart>
+                    </section>
+
+                    <h2 class="section-stack-header">Simulation</h2>
+
+                    <section class="section simulation">
+                        <configuration-input
+                            id="power-zone-configuration-input"
+                            prop="db:weight"
+                            effect="ui:weight-set"
+                        >
+                            <div class="labels">
+                                <h3>Rider Weight</h3>
+                                <p>optional</p>
+                            </div>
+                            <value-unit-pair
+                                class="value-unit-pair"
+                                type="weight"
+                            >
+                                <input
+                                    id=""
+                                    class="value"
+                                    type="number"
+                                    value="75"
+                                />
+                                <div class="unit">kg</div>
+                            </value-unit-pair>
+                            <svg class="icon--info">
+                                <use href="#icon--info--stroke"></use>
+                            </svg>
+                        </configuration-input>
+                    </section>
+
+                    <h2 class="section-stack-header">Ride</h2>
+                    <section class="section sound">
+                        <h3 class="section-header">Sound</h3>
+                        <volume-control>
+                            <div class="level"></div>
+                            <svg class="icon--no-sound">
+                                <use href="#icon--no-sound"></use>
+                            </svg>
+                        </volume-control>
+                    </section>
+
+                    <section class="section ride">
+                        <article class="capsule-option-grid">
+                            <capsule-option
+                                prop="db:autoStart"
+                                effect="ui:autoStart-set"
+                                model="autoStart"
+                            >
+                                <svg class="icon--play-btn">
+                                    <use href="#icon--play-btn"></use>
+                                </svg>
+                                <div>
+                                    <h4>Auto Start</h4>
+                                    <p class="hidden">Begins when you pedal</p>
+                                </div>
+                            </capsule-option>
+
+                            <capsule-option
+                                prop="db:autoPause"
+                                effect="ui:autoPause-set"
+                                model="autoPause"
+                            >
+                                <svg class="icon--pause-btn">
+                                    <use href="#icon--pause-btn"></use>
+                                </svg>
+                                <div>
+                                    <h4>Auto Pause</h4>
+                                    <p class="hidden"></p>
+                                </div>
+                            </capsule-option>
+
+                            <capsule-option
+                                prop="db:theme"
+                                effect="ui:theme-set"
+                                model="theme"
+                                active="light"
+                            >
+                                <svg class="icon--theme">
+                                    <use href="#icon--theme-light"></use>
+                                </svg>
+                                <div>
+                                    <h4>Theme</h4>
+                                    <p class="hidden"></p>
+                                </div>
+                            </capsule-option>
+
+                            <capsule-option
+                                prop="db:measurement"
+                                effect="ui:measurement-switch"
+                                model="measurement"
+                            >
+                                <svg class="icon--weight">
+                                    <use href="#icon--weight"></use>
+                                </svg>
+                                <div>
+                                    <h4>Metric</h4>
+                                    <p class="hidden"></p>
+                                </div>
+                            </capsule-option>
+
+                            <capsule-option
+                                class="large"
+                                prop="db:dockMode"
+                                effect="ui:dockMode-set"
+                                model="dockMode"
+                                active="true"
+                            >
+                                <svg class="icon--dock-to-bottom">
+                                    <use href="#icon--dock-to-bottom"></use>
+                                </svg>
+                                <div>
+                                    <h4>Start in dock mode</h4>
+                                    <p>Opens the ride already docked</p>
+                                </div>
+                            </capsule-option>
+                        </article>
+                    </section>
+
+                    <h2 class="section-stack-header">Connections</h2>
+
+                    <user-profile>
+                        <section id="profile--guest" class="section profile">
+                            <h3 class="section-header">Profile</h3>
+                            <p>
+                                Intervals.icu and Strava are supported by Auuki. Create a profile or sign in before you can connect or manage them.
+                            </p>
+
+                            <view-action action=":password:login" topic=":auth">
+                                <button class="capsule-button primary">
+                                    Sign in
+                                </button>
+                            </view-action>
+                            <p class="or">or</p>
+                            <view-action action=":password:register" topic=":auth">
+                                <button class="capsule-button primary">
+                                    Create profile
+                                </button>
+                            </view-action>
+                            <div class="divider"></div>
+                            <view-action action=":password:forgot" topic=":auth">
+                                <button class="capsule-button delete">
+                                    Reset password
+                                </button>
+                            </view-action>
+                        </section>
+
+                        <section id="profile--user" class="section profile hidden">
+                            <h3 class="section-header">Profile</h3>
+                            <p>
+                                You are logged in as
+                                <account-identifier class="account--identifier">
+                                </account-identifier>
+                            </p>
+
+                            <view-action action=":account:logout" topic=":auth">
+                                <button class="capsule-button primary">
+                                    Sign out
+                                </button>
+                            </view-action>
+                            <div class="divider"></div>
+                            <view-action action=":account:delete" topic=":auth">
+                                <button class="capsule-button delete">
+                                    Delete profile
+                                </button>
+                            </view-action>
+                        </section>
+                    </user-profile>
+
+                    <o-auth>
+                        <section
+                            id="connection--intervals--guest"
+                            class="section connection-intervals guest">
+                            <img alt="Intervals.icu" src="./images/connections/logo-intervals-small.svg"/>
+                            <article>
+                                <h4>Intervals.icu</h4>
+                                <p>sign in to connect</p>
+                            </article>
+                            <view-action action=":password:login" topic=":auth">
+                                <button class="capsule-button-small inactive">
+                                    Sign in
+                                </button>
+                            </view-action>
+                        </section>
+
+                        <section
+                            id="connection--intervals--user--disconnected"
+                            class="section connection-intervals user disconnected hidden">
+                            <img class="connectin--logo" alt="Intervals.icu" src="./images/connections/logo-intervals-big.svg"/>
+                            <p>Supported Features</p>
+                            <article class="connection--options">
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--upload" />
+                                    </svg>
+                                    <p>Upload finished workouts</p>
+                                </div>
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--download" />
+                                    </svg>
+                                    <p>Download planned workouts</p>
+                                </div>
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--sync" />
+                                    </svg>
+                                    <p>Sync FTP, Weight, HR max</p>
+                                </div>
+                            </article>
+                            <view-action
+                                id="button--intervals--connect"
+                                action=":intervals:connect"
+                                topic=":oauth">
+                                <button class="capsule-button primary">
+                                    Connect
+                                </button>
+                            </view-action>
+                        </section>
+
+                        <section
+                            id="connection--intervals--user--connected"
+                            class="section connection-intervals user connected hidden">
+                            <img class="connectin--logo" alt="Intervals.icu" src="./images/connections/logo-intervals-big.svg"/>
+                            <p>Features</p>
+                            <article class="connection--options">
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--upload" />
+                                    </svg>
+                                    <p>Upload activities automatically</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--upload"
+                                        class="switch-toggle"
+                                        prop="intervalsAutoActivityWrite"
+                                    >
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--download" />
+                                    </svg>
+                                    <p>Download planned workouts automatically</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--sync"
+                                        class="switch-toggle"
+                                        prop="intervalsAutoCalendarRead"
+                                    >
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--download" />
+                                    </svg>
+                                    <p>Download athelete settings automatically</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--sync"
+                                        class="switch-toggle active"
+                                        prop="intervalsAutoSettingsRead"
+                                    >
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                            </article>
+
+                            <view-action
+                                id="button--intervals--disconnect"
+                                action=":intervals:disconnect" topic=":oauth">
+                                <button class="capsule-button delete">
+                                    Disconnect
+                                </button>
+                            </view-action>
+                        </section>
+
+                        <section
+                            id="connection--strava--guest"
+                            class="section connection-strava guest">
+                            <img alt="Compatible with Strava" src="./images/connections/logo-strava-compatible-with.svg"/>
+
+                            <view-action action=":password:login" topic=":oauth">
+                                <button class="capsule-button-small inactive">
+                                    Sign in
+                                </button>
+                            </view-action>
+                        </section>
+
+                        <section
+                            id="connection--strava--user--disconnected"
+                            class="section connection-strava user disconnected hidden">
+                            <img class="connectin--logo" alt="Powered by Strava" src="./images/connections/logo-strava-powered-by.svg"/>
+                            <p>Supported features</p>
+                            <article class="connection--options">
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--upload" />
+                                    </svg>
+                                    <p>Upload activites</p>
+                                </div>
+
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--sync" />
+                                    </svg>
+                                    <p>Sync FTP, Weight, HR Max</p>
+                                </div>
+                            </article>
+                            <view-action
+                                id="button--strava--connect"
+                                action=":strava:connect"
+                                topic=":oauth">
+                                <img alt="Connect with Strava" src="./images/connections/btn_strava_connectwith_orange.svg"/>
+                            </view-action>
+                        </section>
+
+                        <section
+                            id="connection--strava--user--connected"
+                            class="section connection-strava user disconnected hidden">
+                            <img class="connectin--logo" alt="Powered by Strava" src="./images/connections/logo-strava-powered-by.svg"/>
+                            <p>Features</p>
+                            <article class="connection--options">
+                                <div class="connection--option">
+                                    <svg width="24" height="24">
+                                        <use href="#icon--upload" />
+                                    </svg>
+                                    <p>Upload activities automatically</p>
+                                    <switch-toggle
+                                        id="toggle--connection--intervals--upload"
+                                        class="switch-toggle"
+                                        prop="stravaAutoActivityWrite"
+                                    >
+                                        <div class="toggle"></div>
+                                    </switch-toggle>
+                                </div>
+                            </article>
+                            <view-action
+                                id="button--strava--connect"
+                                action=":strava:disconnect"
+                                topic=":oauth">
+                                <button class="capsule-button delete">
+                                    Disconnect
+                                </button>
+                            </view-action>
+                        </section>
+                    </o-auth>
+
+                    <h2 class="section-stack-header">About</h2>
+
+                    <section class="section about">
+                        <img alt="" src="./images/logo/logo-auuki-no-bg.svg"/>
+                        <p>
+                            The Auuki web app is a free to use open-source project. It was created in early 2020 as the first web based trainer control app. For more information, please visit the Intervals.icu Forum or the Github page. There you can get support or join the discussions.
+                        </p>
+                        <p class="app-version">App version 0.4.0</p>
+                        <a class="capsule-button primary"
+                           href="https://forum.intervals.icu/t/auuki-com-intervals-icu-integration/87105"
+                           target="_black">
+                            Intervals.icu Forum
+                        </a>
+                        <a class="capsule-button primary"
+                           href="https://github.com/dvmarinoff/Auuki"
+                           target="_black">
+                            Github
+                        </a>
+                        <a class="capsule-button link"
+                           href="./privacy">
+                            <svg class="icon--shield">
+                                <use href="#icon--shield"></use>
+                            </svg>
+                            Privacy
+                        </a>
+                        <a class="capsule-button link"
+                           href="https://www.gnu.org/licenses/agpl-3.0.en.html"
+                           target="_black">
+                            <svg class="icon--gavel">
+                                <use href="#icon--gavel"></use>
+                            </svg>
+                            License AGPL-3.0
+                        </a>
+                    </section>
+
+                    <auth-forms>
+                        <dialog id="dialog--form--login" class="modal">
+                            <form id="form--login"
+                                class="profile--form modal--section active">
+                                <h2 class="form--header">Sign in</h2>
+                                <p class="form--description">Use the email on your Auuki profile.</p>
+                                <div class="form--input--group">
+                                    <div class="text--field first">
+                                        <div class="text--field--label">
+                                            Email
+                                        </div>
+                                        <input id="login--email--input"
+                                            class="text--field--input"
+                                            name="email"
+                                            type="email"
+                                            placeholder="you@example.com"
+                                            value=""
+                                            required
+                                        />
+                                    </div>
+
+                                    <div class="text--field last">
+                                        <div class="text--field--label">
+                                            Password
+                                        </div>
+                                        <input id="login--password--input"
+                                            class="text--field--input"
+                                            name="password"
+                                            type="password"
+                                            pattern=".{8,64}"
+                                            maxlength="64"
+                                            title="8 characters minimum"
+                                            placeholder="password"
+                                            value=""
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                                <div id="login--msg" class="form--message"></div>
+                                <button id="login--submit"
+                                        class="capsule-button primary"
+                                        type="submit">Sign in</button>
+                                <div class="divider"></div>
+                                <!-- turnstile -->
+                                <div id="cf-turnstile--login"></div>
+                                <!-- end turnstile -->
+                                <view-action action=":form:dismiss" topic=":auth">
+                                    <button class="capsule-button link" type="button">
+                                        Cancel
+                                    </button>
+                                </view-action>
                             </form>
                         </dialog>
-                        <account-badge>
-                            <div>
-                                <div id="account--badge"></div>
-                                <div id="account--identifier"></div>
-                            </div>
-                        </account-badge>
 
-                        <div class="list--sub-section app-connections">
-                            <o-auth>
-                                <div class="list--row--outer">
-                                    <div class="list--row--inner list--heading--cont">
-                                        <h2 class="list--sub-heading">Connections</h2>
+                        <dialog id="dialog--form--register" class="modal">
+                            <form id="form--register"
+                                class="form--register modal--section">
+                                <h2 class="form--header">Create a profile</h2>
+                                <div class="form--input--group">
+                                    <div class="text--field first">
+                                        <div class="text--field--label">
+                                            Email
+                                        </div>
+                                        <input id="register--email--input"
+                                            class="text--field--input"
+                                            name="email"
+                                            type="email"
+                                            placeholder="you@example.com"
+                                            value=""
+                                            required
+                                        />
+                                    </div>
+                                    <div class="text--field mid">
+                                        <div class="text--field--label">
+                                            Password
+                                        </div>
+                                        <input id="register--password--input"
+                                            class="text--field--input"
+                                            name="password"
+                                            type="password"
+                                            pattern=".{8,64}"
+                                            maxlength="64"
+                                            title="8 characters minimum"
+                                            placeholder="password"
+                                            value=""
+                                            required
+                                        />
+                                    </div>
+                                    <div class="text--field last">
+                                        <div class="text--field--label">
+                                            Confirm password
+                                        </div>
+                                        <input id="register--password-confirmation--input"
+                                            class="text--field--input"
+                                            name="password_confirmation"
+                                            pattern=".{8,64}"
+                                            maxlength="64"
+                                            title="8 characters minimum"
+                                            placeholder="confirm password"
+                                            type="password"
+                                            value=""
+                                            required
+                                        />
                                     </div>
                                 </div>
-                                <div class="list--row--outer">
-                                    <div class="app-connection icon list--row--inner intervals">
-                                        <svg class="app-connection--icon">
-                                            <use href="#icon--intervals"></use>
-                                        </svg>
-                                        <h3 class="app-connection--heading">Intervals.icu</h3>
+                                <div id="register--msg" class="form--message"></div>
+                                <div class="form--submit--section">
+                                    <button id="register--submit"
+                                            class="capsule-button primary"
+                                            type="submit">Create profile</button>
+                                </div>
+                                <div class="divider"></div>
+                                <!-- turnstile -->
+                                <div id="cf-turnstile--register"></div>
+                                <!-- end turnstile -->
+                                <view-action action=":form:dismiss" topic=":auth">
+                                    <button class="capsule-button link" type="button">
+                                        Cancel
+                                    </button>
+                                </view-action>
+                            </form>
+                        </dialog>
 
-                                        <view-action action=":intervals:switch"
-                                                     topic=":oauth">
-                                            <div
-                                                id="intervals--connect--button"
-                                                class="app-connection--button">
-                                               Connect
-                                            </div>
-                                        </view-action>
+                        <dialog id="dialog--form--forgot" class="modal">
+                            <form id="form--forgot"
+                                  class="profile--form modal--section">
+                                <h2 class="form--header">Reset password</h2>
+                                <p class="form--description">
+                                    Use the email on your Auuki profile.
+                                </p>
+                                <div class="form--input--group">
+                                    <div class="text--field only">
+                                        <div class="text--field--label">
+                                            Email
+                                        </div>
+                                        <input id="forgot--email--input"
+                                            class="text--field--input"
+                                            name="email"
+                                            type="email"
+                                            placeholder="you@example.com"
+                                            value=""
+                                            required
+                                        />
                                     </div>
                                 </div>
-                                <!-- <div class="list--row--outer">
-                                     <div class="app-connection icon list--row--inner tp">
-                                     <div class="tp-logo">TP</div>
-                                     <h3 class="app-connection--heading">TrainingPeaks</h3>
-                                     <view-action action=":trainingPeaks:switch"
-                                     topic=":oauth">
-                                     <div
-                                     id="tp--connect--button"
-                                     class="app-connection--button">
-                                     Connect
-                                     </div>
-                                     </view-action>
-                                     </div>
-                                     </div> -->
-                                <div class="list--row--outer strava">
-                                    <div class="list--row--inner app-connection logo">
-                                        <!-- <img class="app-connection--logo"
-                                             alt=""
-                                             src="./images/connections/btn_strava_connectwith_orange.svg" /> -->
-                                        <img class="app-connection--logo"
-                                             alt=""
-                                             src="./images/connections/powered-by-strava-logo.svg" />
-                                        <view-action action=":strava:switch"
-                                                     topic=":oauth">
-                                            <div
-                                                id="strava--connect--button"
-                                                class="app-connection--button">
-                                                Connect
-                                            </div>
-                                        </view-action>
+                                <div id="forgot--msg" class="form--message"></div>
+                                <button id="forgot--submit"
+                                        class="capsule-button primary"
+                                        type="submit">
+                                    Send reset link
+                                </button>
+                                <div class="divider"></div>
+                                <!-- turnstile -->
+                                <div id="cf-turnstile--forgot"></div>
+                                <!-- end turnstile -->
+                                <view-action action=":form:dismiss" topic=":auth">
+                                    <button class="capsule-button link" type="button">
+                                        Cancel
+                                    </button>
+                                </view-action>
+                            </form>
+                        </dialog>
+
+                        <dialog id="dialog--form--reset" class="modal">
+                            <form id="form--reset"
+                                  class="profile--form modal--section">
+                                <h2 class="form--header">New password</h2>
+
+                                <div class="form--input--group">
+                                    <div class="text--field first">
+                                        <div class="text--field--label">
+                                            New password
+                                        </div>
+                                        <input id="reset--password--input"
+                                            class="text--field--input"
+                                            name="password"
+                                            type="password"
+                                            pattern=".{8,64}"
+                                            maxlength="64"
+                                            title="8 characters minimum"
+                                            placeholder="New password"
+                                            value=""
+                                            required
+                                        />
+                                    </div>
+                                    <div class="text--field last">
+                                        <div class="text--field--label">
+                                            Confirm password
+                                        </div>
+                                        <input id="reset--password-confirmation--input"
+                                            class="text--field--input"
+                                            name="password_confirmation"
+                                            pattern=".{8,64}"
+                                            maxlength="64"
+                                            title="8 characters minimum"
+                                            placeholder="Confirm password"
+                                            type="password"
+                                            value=""
+                                            required
+                                        />
+                                    </div>
+                                </div> <!-- form--input--group -->
+                                <div id="reset--msg" class="form--message"></div>
+                                <button id="reset--submit"
+                                        class="capsule-button primary"
+                                        type="submit">
+                                    Reset
+                                </button>
+                                <div class="divider"></div>
+                                <view-action action=":form:dismiss" topic=":auth">
+                                    <button class="capsule-button link"
+                                            type="button">
+                                        Cancel
+                                    </button>
+                                </view-action>
+                            </form>
+                        </dialog>
+
+                        <dialog id="dialog--form--delete" class="modal">
+                            <form id="form--delete"
+                                class="profile--form modal--section active">
+                                <h2 class="form--header">Delete Account</h2>
+                                <p class="form--description">Enter your current password</p>
+                                <div class="form--input--group">
+                                    <div class="text--field only">
+                                        <div class="text--field--label">
+                                            Password
+                                        </div>
+                                        <input id="delete--password--input"
+                                            class="text--field--input"
+                                            name="password"
+                                            type="password"
+                                            maxlength="512"
+                                            placeholder="password"
+                                            value=""
+                                            required
+                                        />
                                     </div>
                                 </div>
-
-
-
-                                <div class="list--row--outer">
-                                    <div class="app-connection icon list--row--inner">
-                                        <img class="app-connection--icon" alt="GC" src="images/connections/garmin-connect.png"/>
-                                        <h3 class="app-connection--heading">Garmin</h3>
-                                        <a class="app-connection--button app-connection--link a"
-                                           href="https://connect.garmin.com/modern/import-data"
-                                           target="_blank">Import</a>
-                                    </div>
-                                </div>
-                            </o-auth>
-                        </div> <!-- end connections -->
-
-                        <div id="account--management--cont">
-                            <div class="list--row--outer">
-                                <div class="list--row--inner list--heading--cont">
-                                    <h2 class="list--sub-heading">Account</h2>
-                                </div>
-                            </div>
-                            <div class="list--row--outer">
-                                <div class="list--row--inner">
-                                    <button id="account--delete--button"
-                                            class="btn"
-                                            type="button">Delete Account</button>
-                                    <button id="account--logout--button"
-                                            class="btn"
-                                            type="button">Logout</button>
-                                </div>
-                            </div>
-                        </div> <!-- end account-management -->
-
-                    </div> <!-- end profile -->
-
-                </div> <!-- end profile--sub-tab -->
-
-                <!-- settings--sub-tab -->
-                <div id="view--settings-settings" class="sub-tab active">
-                    <div class="settings-tiles--cont">
-                        <div id="ftp-settings" class="settings-tile">
-                            <label for="ftp-value" class="settings-tile--label">FTP</label>
-                            <input is="int-input"
-                                id="ftp-value"
-                                class="settings-tile--input"
-                                name="ftp-value"
-                                type="number"
-                                value="200"
-                                prop="ftp"
-                                effect="ftp-set" />
-                            <button is="set-button"
-                                    id="ftp-btn"
-                                    class="settings-tile--btn flat-btn"
-                                    default="200"
-                                    effect="ftp-set"
-                                    prop="ftp">Set</button>
-                        </div>
-                        <div id="weight-settings" class="settings-tile">
-                            <label id="weight-label" for="weight-value" class="settings-tile--label">
-                                <measurement-unit type="weight">kg</measurement-unit>
-                            </label>
-                            <input is="weight-input"
-                                id="weight-value"
-                                class="settings-tile--input"
-                                name="weight-value"
-                                type="number"
-                                value="75"
-                                prop="weight"
-                                effect="weight-set" />
-                            <button is="set-button"
-                                    id="weight-btn"
-                                    class="settings-tile--btn flat-btn"
-                                    default="75"
-                                    effect="weight-set"
-                                    prop="weight">Set</button>
-                        </div>
-                    </div>
-                    <div class="settings-btn-row">
-
-                        <dock-mode-btn class="flat-btn settings-switch-btn-cont">
-                            <div class="settings-switch-bnt">Dock</div>
-                        </dock-mode-btn>
-
-                        <button is="effect-button"
-                                id="msystem-settings"
-                                class="flat-btn settings-switch-btn-cont"
-                                effect="measurement-switch">
-                            <measurement-value id="measurement-btn"
-                                            class="settings-switch-bnt">Metric</measurement-value>
-                        </button>
-                    </div> <!-- end settings btn row -->
-
-                    <!-- protocol-settings -->
-                    <!-- <div class="protocol-settings settings-btn-row">
-                         <div class="protocol-btn flat-btn settings-switch-btn-cont">
-                         <svg class="protocol-btn--icon icon">
-                         <use href="#icon--bluetooth"></use>
-                         </svg>
-                         <span class="protocol-btn--label">BLE</span>
-                         </div>
-
-                         <div class="protocol-btn flat-btn settings-switch-btn-cont">
-                         <protocol-switch for="ant:driver" id="switch-controllable" class="protocol-switch ant-switch off">
-                         <svg class="protocol-btn--icon icon" xmlns="http://www.w3.org/2000/svg"
-                         height="24" viewBox="0 0 24 24" width="24">
-                         <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
-                         <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
-                         </svg>
-                         <span class="connection-switch--label protocol-btn--label">ANT+</span>
-                         </protocol-switch>
-                         </div>
-                         </div> -->
-                    <!-- end protocol-settings -->
-
-                    <!-- controlable settings -->
-                    <div class="device-card border-top">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">Controllable</div>
-                                <div></div>
-                            </div>
-
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:controllable"
-                                                    indicatorClass="connection-icon-switch--indicator"
-                                                    class="connection-icon-switch">
-
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile name">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="device-card--tile--value"
-                                                prop="ble:controllable:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="power"
-                                                    use="ble:controllable">
-                                            <h3 class="device-card--tile--header">Power</h3>
-                                            <power-value class="data-view device-card--tile--value" prop="db:power1s">--</power-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="cadence"
-                                                       use="ble:controllable">
-                                            <h3 class="device-card--tile--header">Cadence</h3>
-                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="speed"
-                                                       use="ble:controllable">
-                                            <h3 class="device-card--tile--header">Speed</h3>
-                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="heartRate"
-                                                       use="ble:controllable">
-                                            <h3 class="device-card--tile--header">Heart Rate</h3>
-                                            <heart-rate-value class="data-view device-card--tile--value">--</heart-rate-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                                <!-- end ble controllable -->
-
-                            </div>
-                        </div>
-                    </div> <!-- end controlable settings -->
-
-                    <!-- power-meter settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">Power Meter</div>
-                                <battery-level for="ble:powerMeter">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:powerMeter"
-                                                    id="switch-power-meter"
-                                                    indicatorClass="connection-icon-switch--indicator"
-                                                    class="connection-icon-switch">
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="data-view device-card--tile--value"
-                                                prop="ble:powerMeter:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="power"
-                                                    use="ble:powerMeter">
-                                            <h3 class="device-card--tile--header">Power</h3>
-                                            <power-value class="data-view device-card--tile--value" prop="db:power1s">--</power-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="cadence"
-                                                       use="ble:powerMeter">
-                                            <h3 class="device-card--tile--header">Cadence</h3>
-                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="speed"
-                                                       use="ble:powerMeter">
-                                            <h3 class="device-card--tile--header">Speed</h3>
-                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div> <!-- end power-meter settings -->
-
-                    <!-- cycling-speed-and-cadence settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">Speed and Cadence</div>
-                                <battery-level for="ble:speedCadenceSensor">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:speedCadenceSensor"
-                                                    class="connection-icon-switch"
-                                                    indicatorClass="connection-icon-switch--indicator">
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="data-view device-card--tile--value"
-                                                prop="ble:speedCadenceSensor:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="cadence"
-                                                    use="ble:speedCadenceSensor">
-                                            <h3 class="device-card--tile--header">Cadence</h3>
-                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="speed"
-                                                       use="ble:speedCadenceSensor">
-                                            <h3 class="device-card--tile--header">Speed</h3>
-                                            <speed-value class="data-view device-card--tile--value">--</speed-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div> <!-- end cycling-speed-and-cadence settings -->
-
-                    <!-- hrm settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">HRM</div>
-                                <battery-level for="ble:heartRateMonitor">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:heartRateMonitor"
-                                                    id="switch-hrm"
-                                                    indicatorClass="connection-icon-switch--indicator"
-                                                    class="connection-icon-switch">
-
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="device-card--tile--value"
-                                                prop="ble:heartRateMonitor:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="cadence"
-                                                    use="ble:heartRateMonitor">
-                                            <h3 class="device-card--tile--header">Cadence</h3>
-                                            <cadence-value class="data-view device-card--tile--value">--</cadence-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="heartRate"
-                                                    use="ble:heartRateMonitor">
-                                            <h3 class="device-card--tile--header">Heart Rate</h3>
-                                            <heart-rate-value id="hrm-heartRate"
-                                                            class="data-view device-card--tile--value">--</heart-rate-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-
-                                <!-- ant hrm -->
-                                <div class="device-card--body--row ant-not-supported"
-                                    id="ant-hrm-settings"
-                                >
-                                    <connection-switch for="ant:hrm"
-                                                    id="switch-hrm"
-                                                    indicatorClass="connection-icon-switch--indicator"
-                                                    class="connection-icon-switch">
-                                        <svg class="connection-icon-switch--icon icon" xmlns="http://www.w3.org/2000/svg"
-                                            height="24"
-                                            viewBox="0 0 24 24"
-                                            width="24">
-                                            <path d="M22 9V7h-2V5c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-2h2v-2h-2v-2h2v-2h-2V9h2zm-4 10H4V5h14v14zM6 13h5v4H6zm6-6h4v3h-4zM6 7h5v5H6zm6 4h4v6h-4z"/>
-                                            <path d="M0 0h24v24H0zm0 0h24v24H0z" fill="none"/>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="device-card--tile--value"
-                                                prop="ant:hrm:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="heartRate"
-                                                    use="ant:hrm">
-                                            <h3 class="device-card--tile--header">Heart Rate</h3>
-                                            <heart-rate-value id="ant-heartRate"
-                                                            class="data-view device-card--tile--value">--</heart-rate-value>
-                                        </source-switch>
-                                    </div>
-                                </div> <!-- end device-card--body--row -->
-                                <!-- end ant hrm -->
-                            </div>
-                        </div>
-                    </div> <!--end ant hrm settings -->
-
-                    <!-- moxy-monitor settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">Moxy</div>
-                                <battery-level for="ble:smo2">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:smo2"
-                                                    class="connection-icon-switch"
-                                                    indicatorClass="connection-icon-switch--indicator">
-
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="data-view device-card--tile--value"
-                                                prop="ble:smo2:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="smo2"
-                                                    use="ble:smo2">
-                                            <h3 class="device-card--tile--header">SmO2</h3>
-                                            <smo2-value class="data-view device-card--tile--value">--</smo2-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="thb"
-                                                       use="ble:smo2">
-                                            <h3 class="device-card--tile--header">THb</h3>
-                                            <thb-value class="data-view device-card--tile--value">--</thb-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div> <!-- end moxy-monitor settings -->
-
-                    <!-- core-temp settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">CoreTemp</div>
-                                <battery-level for="ble:coreTemp">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:coreTemp"
-                                                    class="connection-icon-switch"
-                                                    indicatorClass="connection-icon-switch--indicator">
-
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="data-view device-card--tile--value"
-                                                prop="ble:coreTemp:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                    for="coreBodyTemperature"
-                                                    use="ble:coreTemp">
-                                            <h3 class="device-card--tile--header">Core</h3>
-                                            <core-body-temperature-value class="data-view device-card--tile--value">--</core-body-temperature-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="skinTemperature"
-                                                       use="ble:coreTemp">
-                                            <h3 class="device-card--tile--header">Skin</h3>
-                                            <skin-temperature-value class="data-view device-card--tile--value">--</skin-temperature-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                    <div class="device-card--tile">
-                                    </div>
-                                    <div class="device-card--tile">
-                                        <source-switch class="source-switch"
-                                                       for="heartRate"
-                                                       use="ble:coreTemp">
-                                            <h3 class="device-card--tile--header">Heart Rate</h3>
-                                            <heart-rate-value class="data-view device-card--tile--value">--</heart-rate-value>
-                                            <svg class="toggle--button">
-                                                <use class="on" href="#icon--toggle--on"></use>
-                                                <use class="off" href="#icon--toggle--off"></use>
-                                            </svg>
-                                        </source-switch>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div> <!-- end moxy-monitor settings -->
-
-                    <!-- open bike control settings -->
-                    <div class="device-card">
-                        <div class="device-card--cont">
-                            <div class="device-card--header">
-                                <div></div>
-                                <div class="device-card--header--label">OpenBikeControl</div>
-                                <battery-level for="ble:openBikeControl">
-                                    <div class="battery--level"></div>
-                                </battery-level>
-                            </div>
-                            <div class="device-card--body">
-                                <div class="device-card--body--row">
-                                    <connection-switch for="ble:openBikeControl"
-                                                    class="connection-icon-switch"
-                                                    indicatorClass="connection-icon-switch--indicator">
-
-                                        <svg class="connection-icon-switch--icon icon">
-                                            <use href="#icon--bluetooth"></use>
-                                        </svg>
-                                        <div class="connection-icon-switch--indicator off"></div>
-                                    </connection-switch>
-                                    <div class="device-card--tile">
-                                        <h3 class="device-card--tile--header">Name</h3>
-                                        <data-view class="data-view device-card--tile--value"
-                                                prop="ble:openBikeControl:name">--</data-view>
-                                    </div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile"></div>
-                                    <div class="device-card--tile"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div> <!-- end open bike control settings -->
-
-                    <!-- Options -->
-                    <div class="list--sub-section">
-                        <div class="list--row--outer">
-                            <div class="list--row--inner list--heading--cont">
-                                <h2 class="list--sub-heading">Options</h2>
-                            </div>
-                        </div>
-                        <div class="list--row--outer">
-                            <div class="list--row--inner option">
-                                <div class="option--name">Sound</div>
-                                <sound-control class="option--value sound--row">
-                                    <svg id="sound--mute"
-                                         class="sound--item control--btn--icon"
-                                         width="24px"
-                                         height="24px">
-                                        <use href="#icon--sound--mute"></use>
-                                    </svg>
-                                    <svg id="sound--down"
-                                         class="sound--item control--btn--icon"
-                                         width="24px"
-                                         height="24px">
-                                        <use href="#icon--sound--down"></use>
-                                    </svg>
-                                    <svg id="sound--up"
-                                         class="sound--item control--btn--icon"
-                                         width="24px"
-                                         height="24px">
-                                        <use href="#icon--sound--up"></use>
-                                    </svg>
-                                    <div id="sound--volume" class="sound--volume sound--item">
-                                        100%
-                                    </div>
-                                </sound-control>
-                            </div>
-                        </div>
-
-                        <div class="list--row--outer">
-                            <div class="list--row--inner option">
-                                <div class="option--name">Simulation</div>
-                                <virtual-state-source class="option--value">power</virtual-state-source>
-                            </div>
-                        </div>
-
-                        <div class="list--row--outer">
-                            <div class="list--row--inner option">
-                                <div class="option--name">Auto Start</div>
-                                <auto-start class="option--value">
-                                    ON
-                                </auto-start>
-                            </div>
-                        </div>
-
-                        <div class="list--row--outer">
-                            <div class="list--row--inner option">
-                                <div class="option--name">Auto Pause</div>
-                                <auto-pause class="option--value">
-                                    OFF
-                                </auto-pause>
-                            </div>
-                        </div>
-
-                        <div class="list--row--outer">
-                            <div class="list--row--inner option">
-                                <div class="option--name">Theme</div>
-                                <theme-layout class="option--value">
-                                    DARK
-                                </theme-layout>
-                            </div>
-                        </div>
-
-                        <div class="list--row--outer">
-                            <div class="list--row--inner option">
-                                <div class="option--name">Start in Dock Mode</div>
-                                <dock-mode-default class="option--value">
-                                    OFF
-                                </dock-mode-default>
-                            </div>
-                        </div>
-                    </div> <!-- END Options -->
-
-                    <!-- about -->
-                    <div id="about">
-                        <h2 class="page--heading">About</h2>
-                        <div class="about--text">
-                            <p class="">This is an open-source project. For more information, please visit the <a class="a" href="https://github.com/dvmarinoff/Auuki">github</a> page. There you can get support or join the discussions.</p>
-                        </div>
-                        <div class="about--version">
-                            <p class="">Latest version: 0.3.9</p>
-                        </div>
-                        <div class="about--version">
-                            <p class="">Old stable version still available here: <a class="a" href="https://stable.auuki.com">0.1.43</a></p>
-                        </div>
-                        <div class="about--links">
-                            License <a class="a" href="https://www.gnu.org/licenses/agpl-3.0.en.html"> AGPL-3.0</a></p>
-                        </div>
-                        <div class="privacy-policy">
-                            <a class="a" href="./privacy">Privacy</a>
-                        </div>
-                    </div> <!-- end about -->
-                </div> <!-- end settings--sub-tab -->
+                                <div id="delete--msg" class="form--message"></div>
+                                <button id="delete--submit"
+                                        class="capsule-button primary"
+                                        type="submit">Delete</button>
+                                <div class="divider"></div>
+                                <view-action action=":form:dismiss" topic=":auth">
+                                    <button class="capsule-button link" type="button">
+                                        Cancel
+                                    </button>
+                                </view-action>
+                            </form>
+                        </dialog>
+                    </auth-forms>
+                </div> <!-- section-stack end -->
             </div> <!-- end settings page -->
-
             </page-group>
             </navigation-stack>
 
             <div class="fixed-bottom">
                 <!-- <div class="fixed-bottom--cont"> -->
-                <workout-name id="workout-name">Free ride</workout-name>
-                <watch-control id="watch" class="watch">
-                    <div id="watch-start" class="control--btn">
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--play-btn" />
-                        </svg>
-                    </div>
+                <div class="bottom--control--bar refractive-glass">
+                    <workout-name id="workout-name">Free ride</workout-name>
+                    <watch-control id="watch" class="watch">
+                        <div id="watch-start" class="control--btn">
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--play-btn" />
+                            </svg>
+                        </div>
 
-                    <div id="watch-pause" class="control--btn" >
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--pause-btn" />
-                        </svg>
-                    </div>
+                        <div id="watch-pause" class="control--btn" >
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--pause-btn" />
+                            </svg>
+                        </div>
 
-                    <div id="watch-back" class="control--btn">
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--skip-previous-btn"></use>
-                        </svg>
-                    </div>
+                        <div id="watch-back" class="control--btn">
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--skip-previous-btn"></use>
+                            </svg>
+                        </div>
 
-                    <div id="watch-lap" class="control--btn">
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--watch-btn"></use>
-                        </svg>
-                    </div>
+                        <div id="watch-lap" class="control--btn">
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--watch-btn"></use>
+                            </svg>
+                        </div>
 
-                    <div id="watch-stop" class="control--btn">
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--stop-btn"></use>
-                        </svg>
-                    </div>
+                        <div id="watch-stop" class="control--btn">
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--stop-btn"></use>
+                            </svg>
+                        </div>
 
-                    <div id="activity-save" class="control--btn">
-                        <svg class="control--btn--icon" width="24" height="24">
-                            <use href="#icon--file"></use>
-                        </svg>
-                    </div>
-                </watch-control> <!-- end controls -->
-                    <!-- </div>  -->
+                        <div id="activity-save" class="control--btn">
+                            <svg class="control--btn--icon" width="24" height="24">
+                                <use href="#icon--file"></use>
+                            </svg>
+                        </div>
+                    </watch-control> <!-- end controls -->
+                </div>
 
-                <div id="menu" class="menu">
+                <div id="menu" class="bottom--nav--bar menu refractive-glass">
                     <div class="page-btn-group menu--row">
-                        <!-- <navigation-action
-                             id="link--workouts-report"
-                             class="library--switch--heading"
-                             action="workouts:report"
-                             topic=":nav"
-                             >Ride report
-                             </navigation-action> -->
                         <page-btn id="settings-tab-btn"
                                   class="menu--btn"
                                   prop="page"
@@ -1665,8 +2044,17 @@
                         </page-btn>
                     </div> <!-- end page-btn-group -->
                 </div> <!-- end menu -->
+
             </div> <!-- end fixed-bottom -->
         </div> <!-- end wrapper -->
+
+        <svg style="display: none;">
+            <filter id="liquid-refraction">
+                <feTurbulence type="fractalNoise" baseFrequency="0.01" numOctaves="2" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="25" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+        </svg>
+
         <svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
 
             <symbol id="icon--settings" viewBox="0 0 24 24">
@@ -1736,16 +2124,26 @@
                 <path d="M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z"/>
             </symbol>
 
-
             <symbol id="icon--bluetooth" viewBox="0 0 24 24">
                 <path d="M0 0h24v24H0V0z" fill="none"/>
                 <path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/>
+            </symbol>
+
+            <symbol id="icon--ant" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <circle cx="14.0502" cy="15.1" r="4.35" fill="currentColor"/>
+                <circle cx="5.4501" cy="12.3002" r="2.1" fill="currentColor"/>
+                <circle cx="10.85" cy="6.7001" r="2.1" fill="currentColor"/>
+                <rect x="7.53955" y="12.3203" width="2.75" height="1.2" transform="rotate(19 7.53955 12.3203)" fill="currentColor"/>
+                <rect x="12.0625" y="8.36621" width="2.7" height="1.2" transform="rotate(69 12.0625 8.36621)" fill="currentColor"/>
+                <rect x="15.9502" y="7.1001" width="4.85" height="1.25" fill="currentColor"/>
+                <rect x="17.75" y="5.2999" width="1.25" height="4.85" fill="currentColor"/>
             </symbol>
 
             <symbol id="icon--strava" viewBox="0 0 64 64">
                 <path d="M41.03 47.852l-5.572-10.976h-8.172L41.03 64l13.736-27.124h-8.18" fill="#f9b797"/>
                 <path d="M27.898 21.944l7.564 14.928h11.124L27.898 0 9.234 36.876H20.35" fill="#f05222"/>
             </symbol>
+
             <symbol id="icon--intervals" viewBox="0 0 163.28571 163.28572" >
                 <g transform="translate(-22.678572,-31.75)">
                     <rect
@@ -1763,37 +2161,89 @@
                     </g>
                 </g>
             </symbol>
+
             <symbol id="icon--image" viewBox="0 -960 960 960">
                 <path d="M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm40-80h480L570-480 450-320l-90-120-120 160Zm-40 80v-560 560Z"/>
             </symbol>
+
             <symbol id="icon--file" viewBox="0 -960 960 960">
                 <path d="M320-240h320v-80H320v80Zm0-160h320v-80H320v80ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h320l240 240v480q0 33-23.5 56.5T720-80H240Zm280-520v-200H240v640h480v-440H520ZM240-800v200-200 640-640Z"/>
             </symbol>
+
             <symbol id="icon--toggle--on" viewBox="0 0 33 20" fill="none">
                 <rect x="1.5" y="1.5" width="30" height="17" rx="8.5" stroke="currentColor" stroke-width="3"/>
                 <circle cx="23" cy="10" r="5" fill="currentColor"/>
             </symbol>
+
             <symbol id="icon--toggle--off" viewBox="0 0 33 20" fill="none">
                 <rect x="1.5" y="1.5" width="30" height="17" rx="8.5" stroke="currentColor" stroke-width="3"/>
                 <circle cx="10" cy="10" r="5" fill="currentColor"/>
             </symbol>
-            <symbol id="icon--sound--mute" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M0 0h24v24H0V0z" fill="none"/>
-                <path d="M7 9v6h4l5 5V4l-5 5H7z"/>
-            </symbol>
-            <symbol id="icon--sound--down" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M0 0h24v24H0V0z" fill="none"/>
-                <path d="M18.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM5 9v6h4l5 5V4L9 9H5z"/>
-            </symbol>
-            <symbol id="icon--sound--up" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M0 0h24v24H0V0z" fill="none"/>
-                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
-            </symbol>
+
             <symbol id="icon--lock--close" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor">
                 <path d="M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h40v-80q0-83 58.5-141.5T480-920q83 0 141.5 58.5T680-720v80h40q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm0-80h480v-400H240v400Zm240-120q33 0 56.5-23.5T560-360q0-33-23.5-56.5T480-440q-33 0-56.5 23.5T400-360q0 33 23.5 56.5T480-280ZM360-640h240v-80q0-50-35-85t-85-35q-50 0-85 35t-35 85v80ZM240-160v-400 400Z"/>
             </symbol>
+
             <symbol id="icon--lock--open" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor">
                 <path d="M240-160h480v-400H240v400Zm240-120q33 0 56.5-23.5T560-360q0-33-23.5-56.5T480-440q-33 0-56.5 23.5T400-360q0 33 23.5 56.5T480-280ZM240-160v-400 400Zm0 80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h280v-80q0-83 58.5-141.5T720-920q83 0 141.5 58.5T920-720h-80q0-50-35-85t-85-35q-50 0-85 35t-35 85v80h120q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Z"/>
+            </symbol>
+
+            <symbol id="icon--info--stroke" viewBox="0 0 24 25" fill="none">
+                <path d="M11 17.4767H13V11.3085H11V17.4767ZM12.71 8.95428C12.9033 8.75553 13 8.51223 13 8.22438C13 7.92967 12.9033 7.68637 12.71 7.49447C12.5167 7.30257 12.28 7.20319 12 7.19634C11.72 7.18949 11.4833 7.28886 11.29 7.49447C11.0967 7.70008 11 7.94338 11 8.22438C11 8.51223 11.0967 8.75553 11.29 8.95428C11.4833 9.15304 11.72 9.25241 12 9.25241C12.28 9.25241 12.5167 9.15304 12.71 8.95428ZM12 22.6169C10.62 22.6169 9.32 22.3462 8.1 21.8047C6.88667 21.2633 5.83 20.53 4.93 19.6047C4.03 18.6864 3.31667 17.6001 2.79 16.3459C2.26333 15.0917 2 13.7552 2 12.3365C2 10.911 2.26333 9.57453 2.79 8.32718C3.31667 7.07297 4.03 5.98668 4.93 5.0683C5.83 4.13621 6.88667 3.40288 8.1 2.8683C9.32 2.32687 10.62 2.05615 12 2.05615C13.38 2.05615 14.68 2.32687 15.9 2.8683C17.12 3.40973 18.1767 4.14307 19.07 5.0683C19.97 5.99354 20.6833 7.07983 21.21 8.32718C21.7367 9.57453 22 10.911 22 12.3365C22 13.7621 21.7367 15.0985 21.21 16.3459C20.6833 17.5932 19.97 18.6795 19.07 19.6047C18.17 20.53 17.1133 21.2633 15.9 21.8047C14.6867 22.3462 13.3867 22.6169 12 22.6169ZM12 20.5608C14.2333 20.5608 16.1267 19.7658 17.68 18.1758C19.2333 16.5857 20.0067 14.6393 20 12.3365C19.9933 10.0337 19.22 8.0873 17.68 6.49727C16.14 4.90724 14.2467 4.11223 12 4.11223C9.75333 4.11223 7.86333 4.90724 6.33 6.49727C4.79667 8.0873 4.02 10.0337 4 12.3365C3.98 14.6393 4.75667 16.5857 6.33 18.1758C7.90333 19.7658 9.79333 20.5608 12 20.5608Z" fill="white"/>
+            </symbol>
+
+            <symbol id="icon--dock-to-bottom" viewBox="0 0 24 24">
+                <path d="M4.91663 21C4.37252 21 3.91035 20.8033 3.53012 20.41C3.1499 20.0167 2.95651 19.5467 2.94995 19V5C2.94995 4.44667 3.14334 3.97667 3.53012 3.59C3.9169 3.20333 4.37907 3.00667 4.91663 3H18.6834C19.2275 3 19.6897 3.19667 20.0699 3.59C20.4501 3.98333 20.6435 4.45333 20.6501 5V19C20.6501 19.5467 20.4567 20.0167 20.0699 20.41C19.6831 20.8033 19.221 21 18.6834 21H4.91663ZM4.91663 16V19H18.6834V16H4.91663ZM4.91663 14H18.6834V5H4.91663V14Z" />
+            </symbol>
+
+            <symbol id="icon--gavel" viewBox="0 0 24 24">
+                <path d="M3.93335 21V19H15.7334V21H3.93335ZM9.48923 16.15L3.93335 10.5L5.99837 8.35L11.6034 14L9.48923 16.15ZM15.7334 9.8L10.1776 4.1L12.2918 2L17.8476 7.65L15.7334 9.8ZM20.2568 20L7.42421 6.95L8.80089 5.55L21.6335 18.6L20.2568 20Z" fill="white"/>
+            </symbol>
+
+            <symbol id="icon--shield" viewBox="0 0 24 24">
+                <path d="M11.8001 22C9.52533 21.4133 7.64387 20.0833 6.15574 18.01C4.66762 15.9367 3.92684 13.6333 3.93339 11.1V5L11.8001 2L19.6669 5V11.1C19.6669 13.6333 18.9261 15.9367 17.4445 18.01C15.9629 20.0833 14.0815 21.4133 11.8001 22Z" fill="white"/>
+            </symbol>
+
+            <symbol id="icon--upload" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M10.8167 16V7.85L8.26005 10.45L6.88337 9L11.8001 4L16.7168 9L15.3401 10.45L12.7834 7.85V16H10.8167ZM5.90003 20C5.36247 20 4.9003 19.8033 4.51352 19.41C4.12674 19.0167 3.93335 18.5467 3.93335 18V15H5.90003V18H17.7001V15H19.6668V18C19.6668 18.5467 19.4734 19.0167 19.0866 19.41C18.6999 19.8033 18.2377 20 17.7001 20H5.90003Z" fill="white"/>
+            </symbol>
+
+            <symbol id="icon--download" width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M11.8001 16L6.88337 11L8.26005 9.55L10.8167 12.15V4H12.7834V12.15L15.3401 9.55L16.7168 11L11.8001 16ZM5.90003 20C5.36247 20 4.9003 19.8033 4.51352 19.41C4.12674 19.0167 3.93335 18.5467 3.93335 18V15H5.90003V18H17.7001V15H19.6668V18C19.6668 18.5467 19.4734 19.0167 19.0866 19.41C18.6999 19.8033 18.2377 20 17.7001 20H5.90003Z" fill="white"/>
+            </symbol>
+
+            <symbol id="icon--sync"  width="24" height="24" viewBox="0 0 24 24">
+                <path d="M3.93335 20V18H6.63754L6.2442 17.65C5.43786 16.8367 4.85113 15.95 4.48402 14.99C4.11691 14.03 3.93335 13.05 3.93335 12.05C3.93335 10.1967 4.47746 8.55 5.5657 7.11C6.65393 5.67 8.07649 4.71667 9.8334 4.25V6.35C8.65339 6.78333 7.70282 7.52 6.98171 8.56C6.26059 9.6 5.90003 10.7633 5.90003 12.05C5.90003 12.8033 6.04098 13.5333 6.32287 14.24C6.60476 14.9467 7.03743 15.6 7.62088 16.2L7.86671 16.45V14H9.8334V20H3.93335ZM13.7668 19.75V17.65C14.9468 17.2167 15.8973 16.48 16.6185 15.44C17.3396 14.4 17.7001 13.2367 17.7001 11.95C17.7001 11.1967 17.5592 10.4667 17.2773 9.76C16.9954 9.05333 16.5627 8.4 15.9793 7.8L15.7334 7.55V10H13.7668V4H19.6668V6H16.9626L17.356 6.35C18.1557 7.17 18.7425 8.05667 19.1161 9.01C19.4898 9.96333 19.6734 10.9433 19.6668 11.95C19.6668 13.8033 19.1227 15.45 18.0345 16.89C16.9462 18.33 15.5237 19.2833 13.7668 19.75Z" fill="white"/>
+            </symbol>
+
+            <symbol id="icon--no-sound" viewBox="0 0 24 24">
+                <path d="M15.4,16L14,14.6L16.6,12L14,9.4L15.4,8L18,10.6L20.6,8L22,9.4L19.4,12L22,14.6L20.6,16L18,13.4L15.4,16ZM3,15V9H7l5-5V20L7,15H3Z"/>
+            </symbol>
+
+            <symbol id="icon--theme-light" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="11" stroke-width="2" stroke="currentColor"/>
+                <path d="M12 23C13.4445 23 14.8749 22.7155 16.2095 22.1627C17.5441 21.6099 18.7567 20.7996 19.7782 19.7782C20.7996 18.7567 21.6099 17.5441 22.1627 16.2095C22.7155 14.8749 23 13.4445 23 12C23 10.5555 22.7155 9.12506 22.1627 7.79048C21.6099 6.4559 20.7996 5.24327 19.7782 4.22182C18.7567 3.20038 17.5441 2.39013 16.2095 1.83732C14.8749 1.28452 13.4445 1 12 1L12 7.00269C12.6563 7.00269 13.3061 7.13195 13.9124 7.38309C14.5187 7.63423 15.0696 8.00233 15.5336 8.46637C15.9977 8.93041 16.3658 9.48131 16.6169 10.0876C16.868 10.6939 16.9973 11.3437 16.9973 12C16.9973 12.6563 16.868 13.3061 16.6169 13.9124C16.3658 14.5187 15.9977 15.0696 15.5336 15.5336C15.0696 15.9977 14.5187 16.3658 13.9124 16.6169C13.3061 16.868 12.6563 16.9973 12 16.9973V23Z" fill="currentColor"/>
+                <path d="M12 7C10.6739 7 9.40215 7.52678 8.46447 8.46447C7.52678 9.40215 7 10.6739 7 12C7 13.3261 7.52678 14.5979 8.46447 15.5355C9.40215 16.4732 10.6739 17 12 17L12 12V7Z" fill="currentColor"/>
+            </symbol>
+
+            <symbol id="icon--weight" viewBox="0 0 24 25">
+                <path d="M12.0001 7.19625C12.2867 7.19625 12.5234 7.09687 12.7101 6.89812C12.9034 6.70622 13.0001 6.46291 13.0001 6.16821C13.0001 5.87351 12.9034 5.6302 12.7101 5.4383C12.5167 5.2464 12.2801 5.14703 12.0001 5.14017C11.7201 5.13332 11.4834 5.2327 11.2901 5.4383C11.0967 5.64391 11.0001 5.88721 11.0001 6.16821C11.0001 6.44921 11.0967 6.69251 11.2901 6.89812C11.4834 7.10372 11.7201 7.2031 12.0001 7.19625ZM14.8301 7.19625H16.5801C17.0801 7.19625 17.5134 7.36759 17.8801 7.71027C18.2467 8.05295 18.4734 8.47101 18.5601 8.96447L19.9901 19.2448C20.0767 19.8617 19.9234 20.4065 19.5301 20.8794C19.1367 21.3523 18.6267 21.5888 18.0001 21.5888H6.00006C5.38673 21.5888 4.8834 21.3523 4.49006 20.8794C4.09673 20.4065 3.9434 19.8651 4.03006 19.2551L5.45006 8.97475C5.53673 8.47444 5.7634 8.05295 6.13006 7.71027C6.49673 7.36759 6.93006 7.19625 7.43006 7.19625H9.18006C9.12673 7.02491 9.0834 6.857 9.05006 6.69251C9.01673 6.52802 9.00006 6.35326 9.00006 6.16821C9.00006 5.31151 9.2934 4.58503 9.88006 3.98877C10.4667 3.39251 11.1734 3.09095 12.0001 3.0841C12.8267 3.07725 13.5367 3.3788 14.1301 3.98877C14.7234 4.59874 15.0134 5.32522 15.0001 6.16821C15.0001 6.35326 14.9834 6.52802 14.9501 6.69251C14.9167 6.857 14.8767 7.02491 14.8301 7.19625Z"/>
+            </symbol>
+
+            <symbol id="icon--power" viewBox="0 0 24 24" height="24px" width="24px" fill="currentColor">
+                <path d="M8,22l1-7H4L13,2h2l-1,8h6L10,22H8Z"/>
+            </symbol>
+
+            <symbol id="icon--heart--ecg" viewBox="0 0 24 24" height="24px" width="24px" fill="white">
+<path d="M16.13,3q2.5,0 4.19,1.85T22,9.25q0,0.45-0.05,0.89T21.78,11H15.53l-1.7-2.55q-0.13-0.2-0.35-0.32T13,8q-0.32,0-0.59,0.2T12.05,8.7L10.7,12.75l-0.88-1.3q-0.13-0.2-0.35-0.32T9,11H2.23Q2.1,10.58 2.05,10.14T2,9.27Q2,6.7 3.68,4.85T7.85,3q1.2,0 2.26,0.47T12,4.8q0.8-0.85 1.86-1.32T16.13,3ZM12,21q-0.45,0-0.86-0.16q-0.41-0.16-0.74-0.49L3.7,13.63q-0.15-0.15-0.27-0.3T3.18,13H8.45l1.7,2.55q0.13,0.2 0.35,0.33T10.98,16q0.32,0 0.6-0.2t0.38-0.5l1.35-4.05l0.85,1.3q0.15,0.2 0.38,0.33T15,13h5.8q-0.13,0.15-0.25,0.3T20.3,13.6l-6.73,6.75q-0.33,0.32-0.72,0.49T12,21Z"/>
+            </symbol>
+
+            <symbol id="icon--close" viewBox="0 0 24 24" height="24px" width="24px">
+                <path d="M6.4,19L5,17.6L10.6,12L5,6.4L6.4,5L12,10.6L17.6,5L19,6.4L13.4,12L19,17.6L17.6,19L12,13.4L6.4,19Z"/>
+            </symbol>
+
+            <symbol id="icon--check" viewBox="0 0 24 24" height="24px" width="24px">
+                <path d="M9.55,18l-5.7-5.7l1.43-1.42l4.28,4.28l9.18-9.18L20.15,7.4L9.55,18Z"/>
             </symbol>
         </svg>
     </body>

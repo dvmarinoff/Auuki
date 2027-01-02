@@ -92,7 +92,7 @@ class Request extends HTMLElement {
 
 
 function item(args) {
-    let deviceType = utils.deviceTypeToString(args.deviceType);
+    let deviceType = utils.deviceTypeLabel(args.deviceType);
 
     return `<div class="device-chooser-item" id="${args.deviceNumber}">
             <div class="device-connection-type t2">ANT+</div>

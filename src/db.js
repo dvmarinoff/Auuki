@@ -1,5 +1,7 @@
 import { xf, exists, equals } from './functions.js';
 import { models } from './models/models.js';
+import intervals from './models/intervals.js';
+import strava from './models/strava.js';
 import { Sound } from './sound.js';
 import { idb } from './storage/idb.js';
 import { ControlMode, } from './ble/enums.js';
@@ -60,8 +62,12 @@ let db = {
     // Profile
     ftp: models.ftp.default,
     heartRateMax: models.heartRateMax.default,
+    heartRateThreshold: models.heartRateThreshold.default,
+    heartRateResting: models.heartRateResting.default,
     weight: models.weight.default,
 
+    autoStart: models.autoStart.default,
+    autoPause: models.autoPause.default,
     theme: models.theme.default,
     dockMode: models.dockMode.default,
     measurement: models.measurement.default,
@@ -105,12 +111,21 @@ let db = {
     antSearchList: [],
     antDeviceId: {},
 
-    // Services
-    services: {strava: false, intervals: false, trainingPeaks: false},
+    // Connections
+    connections: {
+        intervals: false,
+        strava: false,
+        trainingPeaks: false
+    },
+    intervalsAutoActivityWrite: false,
+    intervalsAutoCalendarRead: false,
+    intervalsAutoSettingsRead: false,
+    stravaAutoActivityWrite: false,
+    trainingPeaksAutoActivityWrite: false,
+    trainingPeaksAutoCalenderRead: false,
+
     account: {identifier: ''},
 };
-
-
 
 xf.create(db);
 
@@ -171,11 +186,6 @@ xf.reg(models.sources.prop, (sources, db) => {
     db.sources = models.sources.set(db.sources, sources);
     models.sources.backup(db.sources);
     console.log(db.sources);
-});
-
-xf.reg(models.dockMode.prop, (value, db) => {
-    db.dockMode = models.dockMode.set(value);
-    models.dockMode.backup(db.dockMode);
 });
 
 xf.reg('power1s', (power, db) => {
@@ -276,8 +286,8 @@ xf.reg(`ui:resistance-target-dec`, (_, db) => {
     db.resistanceTarget = models.resistanceTarget.dec(db.resistanceTarget);
 });
 
-xf.reg('ui:slope-target-set', (slopeTarget, db) => {
-    db.slopeTarget = models.slopeTarget.set(slopeTarget);
+xf.reg('ui:slope-target-set', (value, db) => {
+    db.slopeTarget = models.slopeTarget.set(value);
 });
 xf.reg('ui:slope-target-inc', (_, db) => {
     db.slopeTarget = models.slopeTarget.inc(db.slopeTarget);
@@ -287,42 +297,61 @@ xf.reg(`ui:slope-target-dec`, (_, db) => {
 });
 
 // Profile
-xf.reg('ui:ftp-set', (ftp, db) => {
-    db.ftp = models.ftp.set(ftp);
+xf.reg('ui:ftp-set', (value, db) => {
+    db.ftp = models.ftp.set(value);
     models.ftp.backup(db.ftp);
 });
-xf.reg('ui:heart-rate-max-set', (heartRateMax, db) => {
-    db.heartRateMax = models.heartRateMax.set(heartRateMax);
+xf.reg('ui:heartRateMax-set', (value, db) => {
+    db.heartRateMax = models.heartRateMax.set(value);
     models.heartRateMax.backup(db.heartRateMax);
+});
+xf.reg('ui:heartRateThreshold-set', (value, db) => {
+    db.heartRateThreshold = models.heartRateThreshold.set(value);
+    models.heartRateThreshold.backup(db.heartRateThreshold);
+});
+xf.reg('ui:heartRateResting-set', (value, db) => {
+    db.heartRateResting = models.heartRateResting.set(value);
+    models.heartRateResting.backup(db.heartRateResting);
 });
 xf.reg('ui:weight-set', (weight, db) => {
     db.weight = models.weight.set(weight);
     models.weight.backup(db.weight);
 });
-xf.reg('ui:theme-switch', (_, db) => {
-    db.theme = models.theme.switch(db.theme);
-    models.theme.backup(db.theme);
+
+xf.reg('ui:autoStart-set', (_, db) => {
+    db.autoStart = models.autoStart.toggle(db.autoStart);
+    models.autoStart.backup(db.autoStart);
 });
 
-xf.reg('ui:dock-mode-switch', (_, db) => {
-    db.theme = models.dockMode.switch(db.dockMode);
-    models.dockMode.backup(db.dockMode);
+xf.reg('ui:autoPause-set', (_, db) => {
+    db.autoPause = models.autoPause.toggle(db.autoPause);
+    models.autoPause.backup(db.autoPause);
 });
+
+xf.reg('ui:autoPause-off', (_, db) => {
+    db.autoPause = models.autoPause.set(false);
+    models.autoPause.backup(db.autoPause);
+});
+
+xf.reg('ui:theme-set', (_, db) => {
+    db.theme = models.theme.switch(db.theme);
+    models.theme.backup(db.theme);
+    models.theme.apply(db.theme);
+});
+
 xf.reg('ui:measurement-switch', (_, db) => {
     db.measurement = models.measurement.switch(db.measurement);
     models.measurement.backup(db.measurement);
 });
 
-xf.reg('ui:volume-mute', (_, db) => {
-    db.volume = models.volume.mute();
-    models.volume.backup(db.volume);
+xf.reg('ui:dockMode-set', (_, db) => {
+    db.dockMode = models.dockMode.switch(db.dockMode);
+    models.dockMode.backup(db.dockMode);
 });
-xf.reg('ui:volume-down', (_, db) => {
-    db.volume = models.volume.dec(db.volume);
-    models.volume.backup(db.volume);
-});
-xf.reg(`ui:volume-up`, (_, db) => {
-    db.volume = models.volume.inc(db.volume);
+
+
+xf.reg('ui:volume-set', (volume, db) => {
+    db.volume = models.volume.set(volume);
     models.volume.backup(db.volume);
 });
 
@@ -348,10 +377,21 @@ xf.reg('ui:workout:upload', async function(files, db) {
     }
 
 });
-xf.reg('watch:stopped', (_, db) => {
+xf.reg('watch:stopped', async (_, db) => {
     try {
-        models.activity.createFromCurrent(db);
+        let id = models.activity.createFromCurrent(db);
         xf.dispatch('activity:save:success');
+
+        if(db.intervalsAutoActivityWrite) {
+            models.activity.upload('intervals', id);
+        }
+        if(db.stravaAutoActivityWrite) {
+            models.activity.upload('strava', id);
+        }
+        if(db.trainingPeaksAutoActivityWrite) {
+            models.activity.upload('trainingPeaks', id);
+        }
+
     } catch (err) {
         console.error(`Error on activity save: `, err);
         xf.dispatch('activity:save:fail');
@@ -410,11 +450,65 @@ xf.reg('auth', (x, db) => {
     // TODO: remove?
 });
 
-xf.reg('services', (x, db) => {
-    db.services = Object.assign(db.services, x);
+xf.reg('connections', (x, db) => {
+    const connections = {
+        intervals: x.intervals.connected,
+        strava: x.strava.connected,
+        trainingPeaks: x.trainingPeaks.connected,
+    };
+    db.connections = connections;
+
+    db.intervalsAutoActivityWrite = x.intervals.features?.autoActivityWrite ?? false;
+    db.intervalsAutoCalendarRead = x.intervals.features?.autoCalendarRead ?? false;
+    db.intervalsAutoSettingsRead = x.intervals.features?.autoSettingsRead ?? false;
+    db.stravaAutoActivityWrite = x.strava.features?.autoActivityWrite ?? false;
+    models.planned.restore(db);
 });
+
 xf.reg('account', (x, db) => {
     db.account = {identifier: x?.identifier ?? ''};
+});
+
+xf.reg('intervalsAutoActivityWrite', (x, db) => {
+    db.intervalsAutoActivityWrite = x;
+
+    const features = {
+        autoActivityWrite: db.intervalsAutoActivityWrite,
+        autoCalendarRead: db.intervalsAutoCalendarRead,
+        autoSettingsRead: db.intervalsAutoSettingsRead,
+    };
+    intervals.postFeatures(features);
+});
+
+xf.reg('intervalsAutoCalendarRead', (x, db) => {
+    db.intervalsAutoCalendarRead = x;
+
+    const features = {
+        autoActivityWrite: db.intervalsAutoActivityWrite,
+        autoCalendarRead: db.intervalsAutoCalendarRead,
+        autoSettingsRead: db.intervalsAutoSettingsRead,
+    };
+    intervals.postFeatures(features);
+});
+
+xf.reg('intervalsAutoSettingsRead', (x, db) => {
+    db.intervalsAutoSettingsRead = x;
+
+    const features = {
+        autoActivityWrite: db.intervalsAutoActivityWrite,
+        autoCalendarRead: db.intervalsAutoCalendarRead,
+        autoSettingsRead: db.intervalsAutoSettingsRead,
+    };
+    intervals.postFeatures(features);
+});
+
+xf.reg('stravaAutoActivityWrite', (x, db) => {
+    db.stravaAutoActivityWrite = x;
+
+    const features = {
+        autoActivityWrite: db.stravaAutoActivityWrite,
+    };
+    strava.postFeatures(features);
 });
 
 
@@ -425,20 +519,25 @@ xf.reg('app:start', async function(_, db) {
     models.dockMode.apply(db.dockMode);
 
     db.ftp = models.ftp.set(models.ftp.restore());
+    db.heartRateMax = models.heartRateMax.set(models.heartRateMax.restore());
+    db.heartRateThreshold = models.heartRateThreshold.set(models.heartRateThreshold.restore());
+    db.heartRateResting = models.heartRateResting.set(models.heartRateResting.restore());
     db.weight = models.weight.set(models.weight.restore());
+    // Copy a leftover sources flag into its own key before that key is created.
+    db.sources = models.sources.set(models.sources.restore());
+    db.autoStart = models.autoStart.set(models.autoStart.restore());
+    db.autoPause = models.autoPause.set(models.autoPause.restore());
     db.theme = models.theme.set(models.theme.restore());
+    models.theme.apply(db.theme);
     db.measurement = models.measurement.set(models.measurement.restore());
     db.volume = models.volume.set(models.volume.restore());
-    db.dataTileSwitch = models.dataTileSwitch.set(models.dataTileSwitch.restore()),
-
-    db.sources = models.sources.set(models.sources.restore());
+    db.dataTileSwitch = models.dataTileSwitch.set(models.dataTileSwitch.restore());
 
     // IndexedDB Schema Version 3
     await idb.start('store', 3, ['session', 'workouts', 'activity']);
     db.workouts = await models.workouts.restore();
     db.activity = await models.activity.restore();
     db.workout = models.workout.restore(db);
-    models.planned.restore();
 
     await models.session.restore(db);
     xf.dispatch('workout:restore');

@@ -1,6 +1,7 @@
 import { equals, dataviewToArray, nthBitToBool, xor } from '../../src/functions.js';
 import { ids, events, channelTypes, values, keys } from '../../src/ant/constants.js';
-import { message, Message } from '../../src/ant/message.js';
+import { message, Message, utils } from '../../src/ant/message.js';
+import { Device } from '../../src/ble/enums.js';
 import { DataPage } from '../../src/ant/common.js';
 import { fec } from '../../src/ant/fec.js';
 
@@ -1010,6 +1011,51 @@ describe('SerialNumber', () => {
                 valid: true,
             });
         });
+    });
+});
+
+describe('device type role', () => {
+    test('fitness equipment is a controllable', () => {
+        expect(utils.deviceTypeToRole(17)).toBe(Device.controllable);
+        expect(utils.deviceTypeLabel(17)).toBe('controllable');
+    });
+
+    test('the pairing bit does not change the role', () => {
+        expect(utils.deviceTypeToRole(17 | 0x80)).toBe(Device.controllable);
+        expect(utils.deviceTypeToRole(120 | 0x80)).toBe(Device.heartRateMonitor);
+    });
+
+    test('heart rate, power, speed and muscle oxygen use the bluetooth roles', () => {
+        expect(utils.deviceTypeToRole(120)).toBe(Device.heartRateMonitor);
+        expect(utils.deviceTypeLabel(120)).toBe('heart rate');
+        expect(utils.deviceTypeToRole(11)).toBe(Device.powerMeter);
+        expect(utils.deviceTypeLabel(11)).toBe('power meter');
+        expect(utils.deviceTypeToRole(121)).toBe(Device.speedCadenceSensor);
+        expect(utils.deviceTypeToRole(122)).toBe(Device.speedCadenceSensor);
+        expect(utils.deviceTypeToRole(123)).toBe(Device.speedCadenceSensor);
+        expect(utils.deviceTypeLabel(121)).toBe('speed and cadence');
+        expect(utils.deviceTypeToRole(31)).toBe(Device.smo2);
+        expect(utils.deviceTypeLabel(31)).toBe('smo2');
+    });
+
+    test('an unknown type stays generic', () => {
+        expect(utils.deviceTypeToRole(99)).toBe(Device.generic);
+        expect(utils.deviceTypeLabel(undefined)).toBe(Device.generic);
+    });
+});
+
+describe('device name', () => {
+    test('a known manufacturer is joined to the radio id', () => {
+        expect(utils.deviceName(46731, 89)).toBe('Tacx 46731');
+        expect(utils.deviceName(46731, 32)).toBe('Wahoo 46731');
+    });
+
+    test('a missing or unknown manufacturer keeps the radio id', () => {
+        expect(utils.deviceName(46731)).toBe('46731');
+        expect(utils.deviceName(46731, 0)).toBe('46731');
+        expect(utils.deviceName(46731, 999)).toBe('46731');
+        expect(utils.manufacturerName(89)).toBe('Tacx');
+        expect(utils.manufacturerName(0)).toBeUndefined();
     });
 });
 

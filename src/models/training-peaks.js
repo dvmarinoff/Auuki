@@ -153,6 +153,36 @@ function TrainingPeaks(args = {}) {
         }
     }
 
+    // {autoActivityWrite: Bool}
+    // ->
+    // Bool
+    async function postFeatures(features) {
+        const url = `${api_uri}/api/trainingpeaks/features`;
+
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    autoActivityWrite: features.autoActivityWrite,
+                }),
+            });
+
+            if(response.ok) {
+                return true;
+            }
+            if(response.status === 403) {
+                console.log(`:api :no-auth`);
+                xf.dispatch('ui:modal:error:open', DialogMsg.noAuth);
+            }
+            return false;
+        } catch(error) {
+            console.log(`:trainingPeaks :features :error `, error);
+            return false;
+        }
+    }
+
     return Object.freeze({
         connect,
         disconnect,
@@ -160,6 +190,7 @@ function TrainingPeaks(args = {}) {
         uploadWorkout,
         update,
         wod,
+        postFeatures,
     });
 }
 
